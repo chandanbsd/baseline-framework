@@ -33,7 +33,7 @@ class BumpVersionTest(unittest.TestCase):
         self.assertEqual(r.stdout.count("updated "), 5)
         for n in NAMES:
             after = (self.tmp / "skills" / n / "SKILL.md").read_text(encoding="utf-8")
-            self.assertEqual(after, before[n].replace('version: "0.2.0"', 'version: "0.3.1"'))
+            self.assertEqual(after, before[n].replace('version: "0.3.0"', 'version: "0.3.1"'))
 
     def test_rejects_a_bad_version_and_changes_nothing(self):
         before = snapshot(self.tmp)

@@ -38,7 +38,7 @@ class SkillSpecTest(unittest.TestCase):
                 self.assertLess(len(s.body.splitlines()), 500)
 
     def test_one_version_everywhere(self):
-        self.assertEqual({s.version for s in all_skills()}, {"0.2.0"})
+        self.assertEqual({s.version for s in all_skills()}, {"0.3.0"})
 
     def test_scripts_declare_python(self):
         for s in all_skills():

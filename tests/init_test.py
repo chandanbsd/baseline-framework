@@ -31,7 +31,7 @@ class InitTest(TempRepoCase):
         self.assertEqual(set(snapshot(self.t)), LAYOUT)
         self.assertEqual(
             (self.t / "baseline" / "baseline.yml").read_text(),
-            "baseline_version: 0.2.0\ndocuments_skipped: []\nflow: auto\n",
+            "baseline_version: 0.3.0\ndocuments_skipped: []\nflow: auto\n",
         )
         self.assertEqual((self.t / "CLAUDE.md").read_text(), "@AGENTS.md\n")
 
@@ -40,7 +40,7 @@ class InitTest(TempRepoCase):
         first, _, body = (self.t / "baseline" / "baseline.md").read_text().partition("\n")
         shipped = (KIT / "baseline" / "baseline.md").read_text()
         self.assertEqual(body, shipped)
-        self.assertEqual(first, "<!-- baseline version=0.2.0 sha256=%s -->" % hashlib.sha256(shipped.encode("utf-8")).hexdigest())
+        self.assertEqual(first, "<!-- baseline version=0.3.0 sha256=%s -->" % hashlib.sha256(shipped.encode("utf-8")).hexdigest())
 
     def test_check_and_workflow_are_the_shipped_assets_with_a_hashed_header(self):
         run(INIT, self.t)
@@ -54,7 +54,7 @@ class InitTest(TempRepoCase):
                 self.assertEqual(body, shipped)
                 match = HASH_HEADER_RE.match(first)
                 self.assertIsNotNone(match, first)
-                self.assertEqual(match.group(1), "0.2.0")
+                self.assertEqual(match.group(1), "0.3.0")
                 self.assertEqual(match.group(2), hashlib.sha256(shipped.encode("utf-8")).hexdigest())
 
     def test_a_fresh_init_passes_its_own_check(self):
@@ -152,7 +152,7 @@ class InitTest(TempRepoCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(
             (self.t / "baseline" / "baseline.yml").read_text(),
-            "baseline_version: 0.2.0\ndocuments_skipped: [deployment, reference]\nflow: auto\n",
+            "baseline_version: 0.3.0\ndocuments_skipped: [deployment, reference]\nflow: auto\n",
         )
 
     def test_an_unknown_family_is_refused_and_nothing_changes(self):
@@ -167,7 +167,7 @@ class InitTest(TempRepoCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(
             (self.t / "baseline" / "baseline.yml").read_text(),
-            "baseline_version: 0.2.0\ndocuments_skipped: []\nflow: explicit\n",
+            "baseline_version: 0.3.0\ndocuments_skipped: []\nflow: explicit\n",
         )
 
     def test_the_dry_run_shows_the_flow_mode_and_writes_nothing(self):
@@ -212,27 +212,27 @@ class InitTest(TempRepoCase):
 
 class OwnedFileTest(unittest.TestCase):
     def test_a_rendered_file_parses_and_is_not_edited(self):
-        owned = kit.parse_owned(kit.render_baseline_md("0.2.0"))
-        self.assertEqual(owned.version, "0.2.0")
+        owned = kit.parse_owned(kit.render_baseline_md("0.3.0"))
+        self.assertEqual(owned.version, "0.3.0")
         self.assertFalse(kit.owned_is_edited(owned))
 
     def test_a_hash_style_header_round_trips_for_the_other_owned_files(self):
         for rel in ("baseline/check.py", ".github/workflows/baseline.yml"):
             with self.subTest(file=rel):
-                text = kit.render_owned(rel, "0.2.0")
-                self.assertTrue(text.startswith("# baseline version=0.2.0 sha256="))
+                text = kit.render_owned(rel, "0.3.0")
+                self.assertTrue(text.startswith("# baseline version=0.3.0 sha256="))
                 owned = kit.parse_owned(text)
-                self.assertEqual(owned.version, "0.2.0")
+                self.assertEqual(owned.version, "0.3.0")
                 self.assertFalse(kit.owned_is_edited(owned))
                 self.assertTrue(kit.owned_is_edited(kit.parse_owned(text + "# an edit\n")))
 
     def test_a_changed_body_counts_as_edited(self):
-        text = kit.render_baseline_md("0.2.0").replace("Read both", "Skim both")
+        text = kit.render_baseline_md("0.3.0").replace("Read both", "Skim both")
         self.assertIn("Skim both", text)  # the edit really happened
         self.assertTrue(kit.owned_is_edited(kit.parse_owned(text)))
 
     def test_a_wrong_hash_counts_as_edited(self):
-        text = "<!-- baseline version=0.2.0 sha256=%s -->\nbody\n" % ("0" * 64)
+        text = "<!-- baseline version=0.3.0 sha256=%s -->\nbody\n" % ("0" * 64)
         self.assertTrue(kit.owned_is_edited(kit.parse_owned(text)))
 
     def test_a_file_without_the_header_counts_as_edited(self):
@@ -241,11 +241,11 @@ class OwnedFileTest(unittest.TestCase):
         self.assertTrue(kit.owned_is_edited(owned))
 
     def test_a_crlf_conversion_is_not_an_edit(self):
-        text = kit.render_baseline_md("0.2.0").replace("\n", "\r\n")
+        text = kit.render_baseline_md("0.3.0").replace("\n", "\r\n")
         self.assertFalse(kit.owned_is_edited(kit.parse_owned(text)))
 
     def test_render_keeps_a_requested_line_ending(self):
-        out = kit.render_baseline_md("0.2.0", "\r\n")
+        out = kit.render_baseline_md("0.3.0", "\r\n")
         self.assertIsNone(re.search(r"(?<!\r)\n", out))
         self.assertFalse(kit.owned_is_edited(kit.parse_owned(out)))
 

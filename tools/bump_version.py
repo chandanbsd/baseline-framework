@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Set metadata.version in every skills/*/SKILL.md, so the four skills always share one version.
+"""Set metadata.version in every skills/*/SKILL.md, so the five skills always share one version.
 
 Usage: bump_version.py <new_version> [--root PATH]
 Prints "updated <path>" for each file it changed. Exits 2, changing nothing, on a bad version.
@@ -26,7 +26,7 @@ def bump_text(text: str, version: str) -> str:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="Set one version across all four baseline skills.")
+    parser = argparse.ArgumentParser(description="Set one version across all five baseline skills.")
     parser.add_argument("version", help="the new version, for example 0.3.1")
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent,
                         help="repository root that holds skills/ (default: this repository)")

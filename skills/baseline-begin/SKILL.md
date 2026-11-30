@@ -3,7 +3,7 @@ name: baseline-begin
 description: Start the baseline flow for a piece of work and carry it through its stages in order, stopping at each gate until the engineer explicitly accepts. Use when the engineer runs baseline-begin or asks to use the baseline or the baseline framework for the work, in any wording, and when the flow is auto in baseline/baseline.yml and the engineer describes new work and you have questions.
 license: Apache-2.0
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # baseline-begin

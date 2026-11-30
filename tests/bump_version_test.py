@@ -1,4 +1,4 @@
-"""tools/bump_version.py moves all four skills to one version and touches nothing else."""
+"""tools/bump_version.py moves all five skills to one version and touches nothing else."""
 import re
 import shutil
 import tempfile
@@ -8,7 +8,7 @@ from pathlib import Path
 from helpers import ROOT, run, snapshot
 
 TOOL = ROOT / "tools" / "bump_version.py"
-NAMES = ["baseline-brainstorm", "baseline-documentation", "baseline-refactor", "baseline-init"]
+NAMES = ["baseline-begin", "baseline-brainstorm", "baseline-documentation", "baseline-refactor", "baseline-init"]
 
 
 def read_version(root: Path, name: str) -> str:
@@ -25,15 +25,15 @@ class BumpVersionTest(unittest.TestCase):
     def versions(self):
         return {read_version(self.tmp, n) for n in NAMES}
 
-    def test_bumps_all_four_and_changes_only_the_version_line(self):
+    def test_bumps_all_five_and_changes_only_the_version_line(self):
         before = {n: (self.tmp / "skills" / n / "SKILL.md").read_text(encoding="utf-8") for n in NAMES}
         r = run(TOOL, "0.3.1", "--root", self.tmp)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(self.versions(), {"0.3.1"})
-        self.assertEqual(r.stdout.count("updated "), 4)
+        self.assertEqual(r.stdout.count("updated "), 5)
         for n in NAMES:
             after = (self.tmp / "skills" / n / "SKILL.md").read_text(encoding="utf-8")
-            self.assertEqual(after, before[n].replace('version: "0.2.0"', 'version: "0.3.1"'))
+            self.assertEqual(after, before[n].replace('version: "0.3.0"', 'version: "0.3.1"'))
 
     def test_rejects_a_bad_version_and_changes_nothing(self):
         before = snapshot(self.tmp)

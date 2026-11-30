@@ -165,6 +165,25 @@ class CheckTest(TempRepoCase):
         self.assertEqual(r.returncode, 1)
         self.assertIn("'deploy'", r.stdout)
 
+    def flow_yml(self, line):
+        (self.t / "baseline").mkdir(exist_ok=True)
+        (self.t / "baseline" / "baseline.yml").write_text("baseline_version: 0.2.0\ndocuments_skipped: []\n%s" % line)
+
+    def test_a_valid_flow_missing_flow_and_a_commented_flow_pass(self):
+        for line in ("flow: auto\n", "flow: explicit\n", "flow: 'explicit'  # only on request\n", ""):
+            with self.subTest(line=line):
+                self.flow_yml(line)
+                r = self.check()
+                self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_an_unknown_flow_fails_and_names_the_modes(self):
+        for line in ("flow: explict\n", "flow:\n"):
+            with self.subTest(line=line):
+                self.flow_yml(line)
+                r = self.check()
+                self.assertEqual(r.returncode, 1)
+                self.assertIn("flow must be one of auto, explicit", r.stdout)
+
     def test_documents_skipped_may_be_a_block_list(self):
         (self.t / "baseline").mkdir()
         (self.t / "baseline" / "baseline.yml").write_text("baseline_version: 0.2.0\ndocuments_skipped:\n  - deployment\n")

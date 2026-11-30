@@ -3,12 +3,12 @@ covers: the whole repository, how to run it and where things are
 
 ## What this is
 
-The baseline is four Agent Skills in `skills/` that a coding agent follows in a project: `baseline-init` sets a project up (a `baseline/` folder, a check, a CI workflow, templates for ADRs and coding standards) and keeps it current, `baseline-brainstorm` asks the engineer questions one at a time and writes the agreed end state before any code, `baseline-documentation` writes the project's documents from the accepted code, and `baseline-refactor` is a placeholder. Most of it is instructions in `SKILL.md` files; the code is a few Python scripts (standard library only), one check and its tests. This repository is a project of its own baseline, so its `baseline/` folder is the output of `init.py`.
+The baseline is five Agent Skills in `skills/` that a coding agent follows in a project: `baseline-init` sets a project up (a `baseline/` folder, a check, a CI workflow, templates for ADRs and coding standards, and a flow mode) and keeps it current, `baseline-begin` starts the flow and carries a piece of work through its stages, stopping at each gate until the engineer accepts, `baseline-brainstorm`, the first stage, asks the engineer questions one at a time and writes the agreed end state before any code, `baseline-documentation`, the last stage, writes the project's documents from the accepted code, and `baseline-refactor` is a placeholder. Most of it is instructions in `SKILL.md` files; the code is a few Python scripts (standard library only), one check and its tests. This repository is a project of its own baseline, so its `baseline/` folder is the output of `init.py`.
 
 ```mermaid
 flowchart LR
     ENG["Software Engineer"] --> AG["Coding agent"]
-    AG -->|"follows"| SK["skills/<br/>init, brainstorm, documentation, refactor stub"]
+    AG -->|"follows"| SK["skills/<br/>init, begin, brainstorm, documentation, refactor stub"]
     SK -->|"writes"| PRJ["a project's baseline/ folder"]
     PRJ -->|"pull request"| CI["GitHub Actions<br/>python3 baseline/check.py"]
     CI -->|"pass or fail"| ENG
@@ -47,7 +47,7 @@ flowchart LR
    python3 -m unittest discover -s tests -p '*_test.py'
    ```
 
-   Ran on 657d8be: `Ran 120 tests`, `OK`.
+   Ran on 276c586: `Ran 149 tests`, `OK`.
 
 3. Run the check.
 
@@ -55,7 +55,7 @@ flowchart LR
    python3 baseline/check.py
    ```
 
-   Ran on fb31ddb with this README added: `0 errors`; one notice says the Mermaid blocks were not rendered because `mmdc` is not installed here.
+   Ran on 276c586 with the documentation files added: `0 errors`; one notice says the Mermaid blocks were not rendered because `mmdc` is not installed here.
 
 4. See what setting up a project would write, without writing it.
 
@@ -63,7 +63,7 @@ flowchart LR
    python3 skills/baseline-init/scripts/init.py "$(mktemp -d)" --dry-run
    ```
 
-   Ran on 657d8be: eight `create` lines (`AGENTS.md`, `baseline/baseline.md`, `baseline/check.py`, `.github/workflows/baseline.yml`, `baseline/baseline.yml`, `CLAUDE.md`, `baseline/adr/TEMPLATE.md`, `baseline/standards/TEMPLATE.md`), then `dry run: nothing written`.
+   Ran on 276c586: eight `create` lines (`AGENTS.md`, `baseline/baseline.md`, `baseline/check.py`, `.github/workflows/baseline.yml`, `baseline/baseline.yml`, `CLAUDE.md`, `baseline/adr/TEMPLATE.md`, `baseline/standards/TEMPLATE.md`), then `flow: auto` and `dry run: nothing written`. Add `--flow explicit` to see the other mode.
 
 5. Install the skills into a project, from that project's root, and ask its agent to initialise the baseline there.
 
@@ -84,14 +84,15 @@ baseline-framework/
   .github/workflows/     baseline.yml: runs the check on pull requests
   baseline/              this repository's own baseline
     baseline.md          the baseline's instructions to agents (owned by the baseline)
-    baseline.yml         version and skipped families
+    baseline.yml         version, skipped families and the flow mode
     check.py             the check CI runs (owned by the baseline)
     adr/  standards/     templates only so far
     desired-state/       accepted desired-state files
     docs/                these documents
     flags/               what the documentation agent could not settle
   skills/
-    baseline-init/       init.py, update.py, kit.py, assets/kit/, migrations/
+    baseline-init/       init.py, update.py, kit.py, assets/kit/, migrations/ (0.2.0-to-0.3.0)
+    baseline-begin/      SKILL.md only: starts the flow, runs its stages
     baseline-brainstorm/ next_number.py, the template, two guides
     baseline-documentation/ covers.py, one guide per family, flags guide
     baseline-refactor/   placeholder
@@ -110,9 +111,10 @@ Nothing here is a secret.
 
 | Name | Purpose | Default | Where set |
 |---|---|---|---|
-| `baseline_version` | the version the project is at; `update.py` compares it with the installed one | the installed version (0.2.0) | `baseline/baseline.yml` |
+| `baseline_version` | the version the project is at; `update.py` compares it with the installed one | the installed version (0.3.0) | `baseline/baseline.yml` |
 | `documents_skipped` | document families that do not apply | `[]`; `[deployment]` in this repository | `baseline/baseline.yml`, from `init.py --skip` |
-| `metadata.version` | the version of a skill; the four must match | `0.2.0` | each `skills/*/SKILL.md`, set by `python3 tools/bump_version.py VERSION` |
+| `flow` | `auto`: the flow also starts when the engineer describes new work and the agent has questions; `explicit`: only when they run `baseline-begin` or ask for the baseline. A missing key means `auto` | `auto`; `auto` in this repository | `baseline/baseline.yml`, from `init.py --flow` or the migration `0.2.0-to-0.3.0` |
+| `metadata.version` | the version of a skill; the five must match | `0.3.0` | each `skills/*/SKILL.md`, set by `python3 tools/bump_version.py VERSION` |
 | `mmdc` on the `PATH` | when present, the check renders each Mermaid block | not installed | your environment |
 | `CI` or `GITHUB_ACTIONS` | when set, the check starts the renderer's browser with `--no-sandbox` | unset | the CI runner |
 
@@ -123,6 +125,8 @@ Nothing here is a secret.
 | `ModuleNotFoundError: No module named 'helpers'` when running a test file | you gave `unittest` a file path | run the `discover` command from step 2, from the repository root |
 | `error: ... is already initialised (baseline/baseline.yml exists)` | the repository was set up before | use `update.py plan` instead; see [course 2](course/02-update-a-repository.md) |
 | `error: ... missing section "## X"` from the check | the heading is not exactly that line, or is inside a code fence | see [course 3](course/03-check-the-baseline-folder.md) |
+| `error: ... flow must be one of auto, explicit` | the `flow` line of `baseline/baseline.yml` has another value | write `flow: auto` or `flow: explicit`; see [course 3](course/03-check-the-baseline-folder.md) |
 | `notice: mermaid: N block(s) not rendered` | `mmdc` is not on the `PATH` | nothing is wrong; CI renders them |
 | `error: the repo is at X, newer than the installed skills` | the skills are older than the project | update the skills first |
 | the agent does not see the baseline instructions | `AGENTS.md` lacks the pointer, or `CLAUDE.md` lacks `@AGENTS.md` | see [set up a repository](features/set-up-a-repository.md) |
+| the agent does not start the flow when you describe new work | `flow` is `explicit`, or the project is still at 0.2.0 | run `baseline-begin` or ask for the baseline; see [begin the flow](features/begin-the-flow.md) |

@@ -2,11 +2,15 @@
 import hashlib
 import re
 import shutil
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 from helpers import TempRepoCase, run, skill_dir, snapshot
+
+sys.path.insert(0, str(skill_dir("baseline-init") / "scripts"))
+import kit  # noqa: E402
 
 INIT = skill_dir("baseline-init") / "scripts" / "init.py"
 UPDATE = skill_dir("baseline-init") / "scripts" / "update.py"
@@ -335,8 +339,8 @@ class UpdateTest(TempRepoCase):
         self.assertIn("0.2.0-to-0.3.0/MIGRATION.md", r.stdout)
         self.assertIn("ignored 0.3.0-to-0.4.0: no migrate.py", r.stdout)
 
-    def test_the_shipped_migrations_folder_has_nothing_pending(self):
-        self.make_repo("0.2.0")
+    def test_a_repository_at_the_installed_version_has_nothing_pending_in_the_shipped_folder(self):
+        self.make_repo(kit.installed_version())
         r = run(UPDATE, "plan", self.t)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("up to date", r.stdout)

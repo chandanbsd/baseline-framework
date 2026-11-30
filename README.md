@@ -52,7 +52,7 @@ flowchart LR
 | Decisions and preferences live in the chat, so the next session regenerates differently and wrong code gets patched instead of fixed at the source. | **ADRs and coding standards**, the only documents that steer code. The coding agent writes them when the decision is made and reads them before it generates code. When the code is wrong, the rule changes and the code is regenerated. |
 | The agent starts coding before the engineer has agreed the end state. | **`baseline-desired-state`**: a short summary with diagrams, reviewed in a PR before any code. |
 | Documents describe what was meant. The agent that built the code documents its intent, and one wrong sentence costs more than a missing one. | **`baseline-documentation`**: a fresh agent, after all coding, reads the code at the tip with the ADRs and standards and writes only what exists. |
-| Good practice is scattered across projects and tied to one tool, so copies drift and updates never arrive. | **Four Agent Skills in one package**, installed with `npx skills add chandanbsd/baseline-framework`, for any agent that reads `SKILL.md` and `AGENTS.md`. **`baseline-init`** sets up a repo and updates it through checked-in migration scripts. |
+| Good practice is scattered across projects and tied to one tool, so copies drift and updates never arrive. | **Five Agent Skills in one package**, installed with `npx skills add chandanbsd/baseline-framework`, for any agent that reads `SKILL.md` and `AGENTS.md`. **`baseline-init`** sets up a repo and updates it through checked-in migration scripts. **`baseline-begin`** is the one way into the flow, and each repo chooses whether the flow also starts by itself when new work comes with questions. |
 | Code drifts from the rules over time. | **`baseline-refactor`**, manual only: review a branch against the ADRs and standards and decide, per violation, whether the rule or the code changes. |
 | The first answer was too heavy to read: design 1 is 22 files and 77,367 words, 35 ADRs with every option explored, a three-tier course and 11 groups of checks. | **Thin by design**: steer code only through ADRs and standards, control the documentation tightly, lead with diagrams and snippets, and let CI check three things (required sections, diagrams render, links resolve). |
 
@@ -109,7 +109,7 @@ The reading paths by role, generated from the reader profile, are in [docs/reade
 
 ## Get it running
 
-The baseline is four Agent Skills. You install them into a project, then ask the agent to set the project up. The steps below were run on 2026-11-26 in Claude Code, on a real project, from the public repository at commit `d007083`. Codex and Copilot were not tried.
+The baseline is five Agent Skills. You install them into a project, then ask the agent to set the project up. The steps below were run on 2026-11-26 in Claude Code, on a real project, from the public repository at commit `d007083`, when it had four skills, so the outputs show four. Codex and Copilot were not tried.
 
 ```mermaid
 flowchart LR
@@ -121,7 +121,7 @@ flowchart LR
 
 *Installing puts the skills in the project and setting up writes the project's files, and the one thing to notice is that between the two the agent only shows a dry run and waits for your yes, and it commits nothing.*
 
-1. **Install the skills**, from the root of your project. `-a claude-code` installs for Claude Code and `--skill '*'` takes all four.
+1. **Install the skills**, from the root of your project. `-a claude-code` installs for Claude Code and `--skill '*'` takes all of them.
 
    ```bash
    npx skills add chandanbsd/baseline-framework --skill '*' -a claude-code -y
@@ -160,12 +160,12 @@ flowchart LR
 
 ## The daily loop
 
-Work in this repository is itself delivered as a stack. There is no build, formatter or linter. The skills' scripts have a test suite, one command moves the version of all four skills together, and the other commands you repeat are the git commands of the stack.
+Work in this repository is itself delivered as a stack. There is no build, formatter or linter. The skills' scripts have a test suite, one command moves the version of all five skills together, and the other commands you repeat are the git commands of the stack.
 
 | What you do | The command |
 |---|---|
 | Run the 48 tests of the skills | `python3 -m unittest discover -s tests -p '*_test.py'` |
-| Set one version for the four skills | `python3 tools/bump_version.py <new_version>` |
+| Set one version for the five skills | `python3 tools/bump_version.py <new_version>` |
 | See the commits of the stack and the paths each touches | `git log --reverse --name-only --format='%h %s' main..HEAD` |
 | See which paths a PR touches, to read its kind | `git diff --name-only <lower branch> <upper branch>` |
 | Cut a pointer at the end of a PR's commits | `git branch <topic>/<nn>-<slug> <commit>` |
@@ -196,9 +196,9 @@ baseline-framework/
   LICENSE                 the Apache License, Version 2.0
   NOTICE                  the copyright notice
   standard/               the standard: 22 files, its index and its AGENTS.md
-  skills/                 the four Agent Skills, installed with npx skills add
+  skills/                 the five Agent Skills, installed with npx skills add
   tests/                  unittest suite: the skill rules, init, update and the version bump
-  tools/                  bump_version.py, one version for the four skills
+  tools/                  bump_version.py, one version for the five skills
   docs/
     reader-profile.md     who the documents are written for
     features/             what the baseline gives a project, in plain language
@@ -248,4 +248,4 @@ Two files configure the baseline here: `baseline.yml`, which pins version `0.1.0
 
 **Contributing.** Work as a stack and keep each PR to one kind. A change to `standard/` is a code PR, apart from its `README.md`, a description path, and its `AGENTS.md`, a thinking path; a change to the playbooks, `AGENTS.md`, the reader profile or an ADR is a thinking PR, and the descriptive documents, this README among them, are written only by a fresh docs agent from the finished tip. Add no attribution line to a commit or a PR description.
 
-**Licence.** The repository is public and licensed under the Apache License, Version 2.0: the full text is in [LICENSE](LICENSE) and the copyright notice is in [NOTICE](NOTICE). Each of the four skills also names the licence in the `license` field of its `SKILL.md`.
+**Licence.** The repository is public and licensed under the Apache License, Version 2.0: the full text is in [LICENSE](LICENSE) and the copyright notice is in [NOTICE](NOTICE). Each of the five skills also names the licence in the `license` field of its `SKILL.md`.

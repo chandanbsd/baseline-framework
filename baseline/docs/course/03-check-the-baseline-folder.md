@@ -1,5 +1,5 @@
 # Check the baseline folder
-covers: the check CI runs on every pull request: required headings, Mermaid blocks, links between baseline documents and empty-family flags
+covers: the check CI runs on every pull request: the flow mode, required headings, Mermaid blocks, links between baseline documents and empty-family flags
 
 ## The flow
 
@@ -9,7 +9,8 @@ flowchart TD
     WF --> CK["python3 baseline/check.py"]
     CK --> Y{"baseline/baseline.yml exists"}
     Y -->|"no"| P0["notice, pass"]
-    Y -->|"yes"| H["required headings of every document that exists"]
+    Y -->|"yes"| FM["flow is auto or explicit, or missing"]
+    FM --> H["required headings of every document that exists"]
     H --> F["empty-family flags"]
     F --> M["every baseline/**/*.md: fences, Mermaid form, links"]
     M --> R["render Mermaid blocks with mmdc, when it is on the PATH"]
@@ -41,7 +42,19 @@ steps:
 
 Node and `mermaid-cli` are there only to provide `mmdc`, the command that turns Mermaid text into an image.
 
-**2. What a document must contain.** `REQUIRED` maps each family to a file pattern under `baseline/docs/` and the exact headings it needs.
+**2. The flow mode.** `baseline/baseline.yml` carries `flow`, which is `auto` or `explicit`, and a missing `flow` means `auto`. `read_flow` finds the line with a regular expression that ignores a trailing `# comment` and strips quotes; the check is an error only when the line exists and its value is neither mode.
+
+```python
+# baseline/check.py
+FLOWS = ("auto", "explicit")
+flow = read_flow(read(config))
+if flow is not None and flow not in FLOWS:
+    errors.append("baseline/baseline.yml: flow must be one of %s, not %r" % (", ".join(FLOWS), flow))
+```
+
+The check does not read what the mode does: the agent follows `baseline/baseline.md` for that.
+
+**3. What a document must contain.** `REQUIRED` maps each family to a file pattern under `baseline/docs/` and the exact headings it needs.
 
 ```python
 # baseline/check.py
@@ -53,27 +66,28 @@ Node and `mermaid-cli` are there only to provide `mmdc`, the command that turns 
 
 `Path.glob` expands the pattern; the middle element lists paths the pattern must skip (the index is not a chapter; `features/users-and-access.md` is not a feature page). A family counts as written when any file matches.
 
-**3. Prose against code.** `scan` walks the lines once and splits them into prose and fenced blocks, tracking the open fence marker. A heading is present only if some prose line, with trailing spaces removed, equals it, so a heading shown inside a code fence does not count and `## Walkthrough (draft)` does not match `## Walkthrough`.
+**4. Prose against code.** `scan` walks the lines once and splits them into prose and fenced blocks, tracking the open fence marker. A heading is present only if some prose line, with trailing spaces removed, equals it, so a heading shown inside a code fence does not count and `## Walkthrough (draft)` does not match `## Walkthrough`.
 
-**4. Mermaid form.** `mermaid_problem` skips blank lines, `%%` comments and a `---` front matter, then requires the first word of the next line to be a known diagram type from the `DIAGRAMS` set. That tests the form only; it does not parse the diagram.
+**5. Mermaid form.** `mermaid_problem` skips blank lines, `%%` comments and a `---` front matter, then requires the first word of the next line to be a known diagram type from the `DIAGRAMS` set. That tests the form only; it does not parse the diagram.
 
-**5. Links.** `LINK_RE` finds Markdown links after inline code is removed. `link_target` ignores anchors (`#...`), `//...` and anything with a scheme (`https:`, `mailto:`), strips a `#fragment` or `?query`, and resolves the rest from the document's folder. A link is an error only when it points inside `baseline/` at something that does not exist, so links to code elsewhere in the repository are not followed.
+**6. Links.** `LINK_RE` finds Markdown links after inline code is removed. `link_target` ignores anchors (`#...`), `//...` and anything with a scheme (`https:`, `mailto:`), strips a `#fragment` or `?query`, and resolves the rest from the document's folder. A link is an error only when it points inside `baseline/` at something that does not exist, so links to code elsewhere in the repository are not followed.
 
-**6. Rendering.** With `mmdc` found by `shutil.which`, each block is written to a temporary `.mmd` file and rendered to SVG with a 180-second limit; any non-zero exit is an error that shows the renderer's first useful lines without its stack frames (`error_detail`). When the environment variable `CI` or `GITHUB_ACTIONS` is set, a small browser config with `--no-sandbox` is passed. Without `mmdc` the blocks are not rendered and one notice says how many.
+**7. Rendering.** With `mmdc` found by `shutil.which`, each block is written to a temporary `.mmd` file and rendered to SVG with a 180-second limit; any non-zero exit is an error that shows the renderer's first useful lines without its stack frames (`error_detail`). When the environment variable `CI` or `GITHUB_ACTIONS` is set, a small browser config with `--no-sandbox` is passed. Without `mmdc` the blocks are not rendered and one notice says how many.
 
-**7. Empty-family flags.** For each `baseline/flags/empty-family-*.md`, the check reads `about:`; the flag is an error while that family is neither in `documents_skipped` nor written. This is how a documentation run tells the engineer to either skip a family or fill it.
+**8. Empty-family flags.** For each `baseline/flags/empty-family-*.md`, the check reads `about:`; the flag is an error while that family is neither in `documents_skipped` nor written. This is how a documentation run tells the engineer to either skip a family or fill it.
 
-**8. Result.** Lines start with `error:` or `notice:`, the last line counts both, and the exit code is 0, 1 or 2 (2 when the repository argument is not a folder).
+**9. Result.** Lines start with `error:` or `notice:`, the last line counts both, and the exit code is 0, 1 or 2 (2 when the repository argument is not a folder).
 
-Recorded on 657d8be (output shortened): a temporary repo from `init.py` with an architecture page that has only `## What the system is` and a link to `missing.md`:
+Recorded on 276c586 (output shortened): a temporary repo from `init.py` whose `flow` was changed to `sometimes`, with an architecture page that has only `## What the system is` and a link to `missing.md`:
 
 ```text
+error: baseline/baseline.yml: flow must be one of auto, explicit, not 'sometimes'
 error: baseline/docs/architecture/README.md: missing section "## Big picture"
 error: baseline/docs/architecture/README.md: missing section "## Components"
 error: baseline/docs/architecture/README.md: missing section "## Key flows"
 error: baseline/docs/architecture/README.md:6: the link to missing.md does not resolve
 notice: mermaid: 1 block(s) not rendered because mmdc is not on the PATH; their form was checked
-baseline check: 4 errors, 6 notices
+baseline check: 5 errors, 6 notices
 ```
 
 ## Alternatives and why this one
@@ -95,6 +109,7 @@ baseline check: 4 errors, 6 notices
 | A diagram has a syntax error `mmdc` rejects | `Mermaid block does not render: ...` | Fix it; only CI sees this without `mmdc` locally. |
 | An unclosed fence | `unclosed code fence` | Close it. |
 | `documents_skipped` names something that is not a family | an error naming the six families | Use the six names. |
+| `flow` is anything but `auto` or `explicit` | `flow must be one of auto, explicit, not 'X'` | Write `flow: auto` or `flow: explicit`, or delete the line (a missing `flow` means `auto`). |
 | An `empty-family` flag whose `about:` is not a family | an error | Write `about:` followed by the family key, for example `deployment`. |
 
 ## Practice
@@ -103,3 +118,4 @@ baseline check: 4 errors, 6 notices
 2. Add a Mermaid block whose first line is `flowchart LR` and run it again with `--no-render`. Is there a notice about rendering? *No: `--no-render` skips the renderer and its notice.*
 3. Add `[x](missing.md)` on line 6. What does the error say? *The path of the document, `:6:` and `the link to missing.md does not resolve`.*
 4. Create `baseline/flags/empty-family-course.md` containing `about: course`. Why does the check fail, and what two things end the failure? *The family is neither skipped nor written; list `course` in `documents_skipped`, or write a course document.*
+5. Change `flow: auto` in the temporary repo's `baseline/baseline.yml` to `flow: sometimes` and run the check. What does it say, and does deleting the line pass? *`flow must be one of auto, explicit, not 'sometimes'`; yes, a missing `flow` means `auto`.*

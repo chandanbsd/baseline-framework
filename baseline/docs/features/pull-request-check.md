@@ -3,7 +3,7 @@ covers: the baseline check a pull request shows, what it fails on, and how to ru
 
 ## What it is and why
 
-Every pull request and every push to `main` or `master` runs `python3 baseline/check.py` through `.github/workflows/baseline.yml`, under the name `baseline check`. It looks only inside `baseline/` and fails on four things: a document that exists but lacks a required section, a Mermaid diagram that is malformed or does not render, a link between baseline documents that points at nothing, and an `empty-family` flag for a family that is neither skipped nor written. The required headings are the ones the documentation skill's references list, and a test keeps the two lists equal.
+Every pull request and every push to `main` or `master` runs `python3 baseline/check.py` through `.github/workflows/baseline.yml`, under the name `baseline check`. It looks only inside `baseline/` and fails on five things: a `flow` in `baseline/baseline.yml` that is neither `auto` nor `explicit`, a document that exists but lacks a required section, a Mermaid diagram that is malformed or does not render, a link between baseline documents that points at nothing, and an `empty-family` flag for a family that is neither skipped nor written. The required headings are the ones the documentation skill's references list, and a test keeps the two lists equal.
 
 ## Who can use it
 
@@ -37,6 +37,7 @@ flowchart LR
 | `unknown Mermaid diagram type` / `empty Mermaid block` | the first line of the block is not a known diagram type | start it with `flowchart`, `sequenceDiagram` and so on |
 | `the empty-family flag for X stands` | the family has no page and is not skipped | write the family, or add it to `documents_skipped` |
 | `documents_skipped names an unknown family` | a typo in `baseline.yml` | use the six names |
+| `flow must be one of auto, explicit, not 'X'` | the `flow` line has another value | write `flow: auto` or `flow: explicit`, or delete the line: a missing `flow` means `auto` |
 
 ## Limits today
 

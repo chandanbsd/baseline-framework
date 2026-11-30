@@ -5,7 +5,8 @@ covers: a fresh agent writing baseline/docs and baseline/flags from the code at 
 
 ```mermaid
 flowchart TD
-    S["engineer accepts the code"] --> A["fresh agent reads code, ADRs, standards,<br/>baseline.yml and existing documents"]
+    S["engineer accepts the code"] --> SP["baseline-begin starts a fresh session or subagent<br/>and tells it only to run baseline-documentation"]
+    SP --> A["fresh agent reads code, ADRs, standards,<br/>baseline.yml and existing documents"]
     A --> M{"which run"}
     M -->|"no baseline/docs/: adopt"| AD["document everything,<br/>overlap flag per existing document"]
     M -->|"normal: update"| UP["git diff --name-only BASE...HEAD<br/>and covers.py pick the documents"]
@@ -25,7 +26,7 @@ flowchart TD
 
 Snippets are shortened, and a comment after `#` that is not in the source is added for you.
 
-**1. What the agent is.** `skills/baseline-documentation/SKILL.md` says the agent is a new session or subagent, started after the engineer accepted the code. It reads the code, `baseline/adr/`, `baseline/standards/`, `baseline/baseline.yml` and the documents already in `baseline/docs/`, and writes only inside `baseline/docs/` and `baseline/flags/`.
+**1. What the agent is.** `skills/baseline-documentation/SKILL.md` says the agent is a new session or subagent, started after the engineer accepted the code. It reads the code, `baseline/adr/`, `baseline/standards/`, `baseline/baseline.yml` and the documents already in `baseline/docs/`, and writes only inside `baseline/docs/` and `baseline/flags/`. In a repository of instructions, scripts or skills, the instruction files (`AGENTS.md`, the README, every `SKILL.md`), the scripts and the tests count as the code. In the flow it is stage 3: `baseline-begin` starts it in a fresh session or subagent, never inline, and gives it nothing but the instruction to run the skill, so it cannot see the conversation. No gate follows; the engineer reviews the documentation PRs (`baseline.md`).
 
 **2. The six families.** One file in `references/` per family tells the agent where to write and which headings are required. `baseline.yml` can skip families.
 

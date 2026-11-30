@@ -1,11 +1,11 @@
 # Agree the end state before code
-covers: turning new work into an accepted desired-state file with the baseline-brainstorm questions protocol and next_number.py, before any code is written
+covers: turning new work into an accepted desired-state file with the baseline-brainstorm questions protocol and next_number.py, as the first stage of the flow and before any code is written
 
 ## The flow
 
 ```mermaid
 flowchart TD
-    A["engineer describes new work"] --> B{"does the request settle everything"}
+    A["the flow starts (chapter 6) and reaches stage 1"] --> B{"does the request settle everything"}
     B -->|"yes"| X["no brainstorm"]
     B -->|"no"| C["agent lists its questions and a proposed file name"]
     C --> N["next_number.py REPO prints NNNNN"]
@@ -15,16 +15,16 @@ flowchart TD
     M -->|"no"| F["write baseline/desired-state/NNNNN-name.md"]
     F --> G{"engineer reads it"}
     G -->|"comments"| F
-    G -->|"accepts"| D["decisions PR, then the same session implements"]
+    G -->|"accepts"| D["stage 1 ends: baseline-begin carries on<br/>with the implement stage"]
 ```
 
-*Nothing is written until the last question is answered, and no code starts until the engineer accepts the file.*
+*Nothing is written until the last question is answered, and no code starts until the engineer accepts the file. The skill never starts by itself: `baseline-begin` runs it, or the engineer names it.*
 
 ## Walkthrough
 
 Only one piece of this chapter is code, `next_number.py`; the rest is instruction text that `skills/baseline-brainstorm/SKILL.md` gives the agent. An agent skill is a folder whose `SKILL.md` header (`name`, `description`) tells the agent when to load it.
 
-**1. When.** The skill runs when the engineer describes new work and the agent has questions, and again when a decision during coding deviates from the accepted file. It runs in the main session, never in a subagent, because it needs back and forth with the engineer.
+**1. When.** The skill is stage 1 of the flow: `baseline-begin` runs it (chapter 6), or the engineer names it. It never starts by itself. It runs again when a decision during coding deviates from the accepted file. It runs in the main session, never in a subagent, because it needs back and forth with the engineer. When the request raises no questions, the agent says so in one line and the stage and its gate are skipped (`baseline.md`).
 
 **2. The number.** The file name starts with five digits. `next_number.py` lists `baseline/desired-state/`, takes the highest number it finds plus one, and prints it padded to five digits.
 
@@ -55,11 +55,13 @@ return "%05d" % (max(used) + 1 if used else 1)
 | "We will use Postgres, not DynamoDB." | an ADR |
 | "Call that variable `total`." | neither |
 
-**6. After acceptance.** The agent writes each listed ADR and standard from the templates in `baseline/adr/` and `baseline/standards/` in a decisions PR, then implements in the same session from a fixed prompt that says to ask when something is unclear and to report against the file when done.
+The agent may suggest one in the chat ("I would make this a standard", "I would make this an ADR") and the engineer may say it first. Only their yes puts it in the file's Settles part.
+
+**6. After acceptance.** The stage ends. When `baseline-begin` is running the flow it carries on with the next stage in `baseline/baseline.md`, which writes each listed ADR and standard in a decisions PR and then the code (chapter 6). When the engineer named this skill directly, the skill stops here.
 
 **7. A deviation.** A decision that contradicts the file is put to the engineer with a before-and-after diagram. Only after an explicit yes does the agent amend the file, keeping the old option under "Not taken" with the reason it changed.
 
-Recorded on 657d8be, in a temporary folder with `00001-a.md`, `00007-b.md` and a folder `00009-old` in `baseline/desired-state/`:
+Recorded on 276c586, in a temporary folder with `00001-a.md`, `00007-b.md` and a folder `00009-old` in `baseline/desired-state/`:
 
 ```text
 $ python3 skills/baseline-brainstorm/scripts/next_number.py REPO

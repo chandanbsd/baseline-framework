@@ -31,7 +31,7 @@ class InitTest(TempRepoCase):
         self.assertEqual(set(snapshot(self.t)), LAYOUT)
         self.assertEqual(
             (self.t / "baseline" / "baseline.yml").read_text(),
-            "baseline_version: 0.2.0\ndocuments_skipped: []\n",
+            "baseline_version: 0.2.0\ndocuments_skipped: []\nflow: auto\n",
         )
         self.assertEqual((self.t / "CLAUDE.md").read_text(), "@AGENTS.md\n")
 
@@ -152,7 +152,7 @@ class InitTest(TempRepoCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(
             (self.t / "baseline" / "baseline.yml").read_text(),
-            "baseline_version: 0.2.0\ndocuments_skipped: [deployment, reference]\n",
+            "baseline_version: 0.2.0\ndocuments_skipped: [deployment, reference]\nflow: auto\n",
         )
 
     def test_an_unknown_family_is_refused_and_nothing_changes(self):
@@ -160,6 +160,29 @@ class InitTest(TempRepoCase):
         self.assertEqual(r.returncode, 2)
         self.assertIn("'deploy'", r.stderr)
         self.assertIn("readme, architecture, course, features, deployment, reference", r.stderr)
+        self.assertEqual(snapshot(self.t), {})
+
+    def test_flow_explicit_is_recorded_in_baseline_yml(self):
+        r = run(INIT, self.t, "--flow", "explicit")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(
+            (self.t / "baseline" / "baseline.yml").read_text(),
+            "baseline_version: 0.2.0\ndocuments_skipped: []\nflow: explicit\n",
+        )
+
+    def test_the_dry_run_shows_the_flow_mode_and_writes_nothing(self):
+        for args, mode in (((), "auto"), (("--flow", "explicit"), "explicit")):
+            with self.subTest(mode=mode):
+                r = run(INIT, self.t, "--dry-run", *args)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertIn("flow: %s\n" % mode, r.stdout)
+                self.assertEqual(snapshot(self.t), {})
+
+    def test_an_unknown_flow_is_refused_and_nothing_changes(self):
+        r = run(INIT, self.t, "--flow", "manual")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("'manual'", r.stderr)
+        self.assertIn("auto, explicit", r.stderr)
         self.assertEqual(snapshot(self.t), {})
 
     def test_a_non_utf8_agents_md_is_refused_and_nothing_changes(self):

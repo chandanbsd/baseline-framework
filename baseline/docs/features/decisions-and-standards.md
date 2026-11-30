@@ -7,7 +7,7 @@ Agents write most of the code, and what steers them is two kinds of short file: 
 
 ## Who can use it
 
-The engineer decides; the agent writes the files. In this repository `AGENTS.md` adds that an agent proposes a standard in the chat, with its reason in the engineer's words and its scope, and writes it only after the engineer approves.
+The engineer decides; the agent writes the files. Every project's `baseline.md` says the engineer says "this is an ADR" or "make this a standard", or the agent suggests one in the chat during the questions or while coding, and writes it only after their yes. This repository's `AGENTS.md` adds that the agent gives the reason in the engineer's words and the scope.
 
 ## What a person can do
 
@@ -24,6 +24,7 @@ flowchart TD
 
 *Only a decision of impact or a blanket rule gets a file.*
 
+- **Hear a suggestion.** The agent may say "I would make this a standard" or "I would make this an ADR"; only your yes puts it in the desired-state file's Settles part and later in the decisions PR.
 - **State a rule.** Say "every payload type is a record" and the agent treats it as a standard; say "we will use Postgres" and it is an ADR; say "call that variable `total`" and nothing is written.
 - **Review the files.** An ADR holds the decision, one or two lines of why and an optional diagram; a standard holds the rule, the end result, snippets and exceptions.
 - **Change a rule.** Edit the file. When generated code is wrong, the agent does not patch the code: it puts the corrected rule to the engineer and regenerates the code from the changed text (`docs/agents/standards.md`).

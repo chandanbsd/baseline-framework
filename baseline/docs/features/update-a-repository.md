@@ -3,7 +3,7 @@ covers: what the engineer sees when an agent brings a repository to the installe
 
 ## What it is and why
 
-When the skills are updated by the package manager, a repository that already uses the baseline can be brought to the new version. The agent shows a plan, asks the engineer about each migration, and then replaces the files the baseline owns (`baseline/baseline.md`, `baseline/check.py` and the workflow) and moves `baseline_version` in `baseline/baseline.yml`. The files that belong to the project, such as ADRs and standards, change only through a migration the engineer has seen and approved.
+When the skills are updated by the package manager, a repository that already uses the baseline can be brought to the new version. The agent shows a plan, asks the engineer about each migration (the one that ships asks how the flow should start), and then replaces the files the baseline owns (`baseline/baseline.md`, `baseline/check.py` and the workflow) and moves `baseline_version` in `baseline/baseline.yml`. The files that belong to the project, such as ADRs and standards, change only through a migration the engineer has seen and approved.
 
 ## Who can use it
 
@@ -24,7 +24,9 @@ flowchart TD
 
 *A declined migration stops the update; the repository is never moved past it.*
 
-The plan lists: the repository's version and the installed one, the next migration with its dry run, later ones by name, whether `baseline.md`, `check.py` and the workflow are `unchanged`, `outdated`, `edited` or `missing`, and whether the `AGENTS.md` pointer is there. It ends with `up to date` when nothing is left to do.
+The plan lists: the repository's version and the installed one, the next migration with its dry run and, when it has one, its instructions file, later ones by name, whether `baseline.md`, `check.py` and the workflow are `unchanged`, `outdated`, `edited` or `missing`, and whether the `AGENTS.md` pointer is there. It ends with `up to date` when nothing is left to do.
+
+- **Choose the flow mode.** Moving a repository from 0.2.0 to 0.3.0 has one migration, `0.2.0-to-0.3.0`. The agent asks whether the flow should start only when you ask (`explicit`) or also by itself when you describe new work and it has questions (`auto`), and recommends `auto` because it keeps how the baseline behaved. The migration adds `flow: auto` to `baseline/baseline.yml` unless the line is already there; for `explicit` the agent writes the line first, and the migration keeps it.
 
 ## When things go wrong
 
@@ -38,4 +40,4 @@ The plan lists: the repository's version and the installed one, the next migrati
 
 ## Limits today
 
-No migration ships, so an update replaces the owned files and moves the version. A kept edit to an owned file cannot be recorded: the plan keeps reporting it as `edited`, and the repository is not fully at the installed version. A deleted `check.py` or workflow stays deleted.
+Only the one migration ships, and it adds the flow mode. A kept edit to an owned file cannot be recorded: the plan keeps reporting it as `edited`, and the repository is not fully at the installed version. A deleted `check.py` or workflow stays deleted.

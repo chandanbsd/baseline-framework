@@ -7,7 +7,7 @@ After the engineer accepts the code, a fresh agent (a new session or a subagent,
 
 ## Who can use it
 
-The engineer starts it, by telling an agent that has the `baseline-documentation` skill to run after the code is accepted. It writes only inside `baseline/docs/` and `baseline/flags/`, and does not merge, deploy or publish.
+The engineer starts it, by telling an agent that has the `baseline-documentation` skill to run after the code is accepted. When the flow is running, `baseline-begin` starts it for them, in a fresh session or subagent that is given nothing but the instruction to run the skill, once the engineer accepts the code. No gate follows: the engineer reviews the pull requests. It writes only inside `baseline/docs/` and `baseline/flags/`, and does not merge, deploy or publish.
 
 ## What a person can do
 

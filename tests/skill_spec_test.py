@@ -1,10 +1,10 @@
-"""The four baseline skills must follow the Agent Skills rules the design pins."""
+"""The five baseline skills must follow the Agent Skills rules the design pins."""
 import re
 import unittest
 
 from helpers import ROOT, read_skill
 
-NAMES = {"baseline-brainstorm", "baseline-documentation", "baseline-refactor", "baseline-init"}
+NAMES = {"baseline-begin", "baseline-brainstorm", "baseline-documentation", "baseline-refactor", "baseline-init"}
 PATH_RE = re.compile(r"`((?:scripts|assets|references|migrations)/[^`<>\s]*)`")
 
 
@@ -13,7 +13,7 @@ def all_skills():
 
 
 class SkillSpecTest(unittest.TestCase):
-    def test_exactly_four_skills(self):
+    def test_exactly_five_skills(self):
         found = {p.name for p in (ROOT / "skills").iterdir() if p.is_dir()}
         self.assertEqual(found, NAMES)
 

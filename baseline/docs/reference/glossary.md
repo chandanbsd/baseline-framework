@@ -7,9 +7,11 @@ covers: the terms the baseline documents use, product and technical
 |---|---|---|
 | adopt run | A documentation run in a repository that has no `baseline/docs/` yet: it documents the whole repository and raises an `overlap` flag for each existing document that covers the same ground. | [course 5](../course/05-document-the-accepted-code.md) |
 | ADR | Architecture decision record: one file in `baseline/adr/` that states a decision of impact as the desired output, with a line or two of why. | [decisions and standards](../features/decisions-and-standards.md) |
-| Agent Skill | A folder with a `SKILL.md` (name, description, instructions) and optional `scripts/`, `assets/`, `references/`, which an agent loads when the task fits. The baseline is four of them. | [architecture](../architecture/README.md) |
+| Agent Skill | A folder with a `SKILL.md` (name, description, instructions) and optional `scripts/`, `assets/`, `references/`, which an agent loads when the task fits. The baseline is five of them. | [architecture](../architecture/README.md) |
 | apply | `update.py apply REPO ID`: runs the next pending migration for real and moves `baseline_version` to its target. | [course 2](../course/02-update-a-repository.md) |
 | arrival decision | One decision in a desired-state file: the decision, why, and each option not taken with a line on why it lost. | [course 4](../course/04-agree-the-end-state-before-code.md) |
+| `auto` | A value of `flow`: the flow starts when the engineer runs `baseline-begin` or asks for the baseline, and also when they describe new work and the agent has questions. The default, and what a missing `flow` means. | [begin the flow](../features/begin-the-flow.md), [course 6](../course/06-begin-the-flow.md) |
+| `baseline-begin` | The skill that starts the flow and carries a piece of work through its stages in the order `baseline/baseline.md` lists, stopping at each gate. It is also the skill of the implement stage. | [course 6](../course/06-begin-the-flow.md) |
 | `baseline/` folder | `baseline/` in a project: everything the baseline writes, apart from the `AGENTS.md` pointer, `CLAUDE.md` and the workflow. | [set up a repository](../features/set-up-a-repository.md) |
 | `baseline_version` | The key in `baseline/baseline.yml` that records which version of the skills the project is at. | [course 2](../course/02-update-a-repository.md) |
 | check | `baseline/check.py`, run by CI on every pull request: it looks only inside `baseline/`. | [course 3](../course/03-check-the-baseline-folder.md), [pull request check](../features/pull-request-check.md) |
@@ -23,18 +25,24 @@ covers: the terms the baseline documents use, product and technical
 | dry run | A run that prints what it would do and changes nothing (`--dry-run`). | [course 1](../course/01-set-up-a-repository.md), [architecture](../architecture/README.md) |
 | edited | The status of an owned file whose body no longer matches the hash in its header, or that has no header. | [architecture](../architecture/README.md), [course 2](../course/02-update-a-repository.md) |
 | `empty-family` flag | The file `baseline/flags/empty-family-<family>.md` with `about: <family>`. The check fails until the family is skipped or written. | [course 3](../course/03-check-the-baseline-folder.md) |
+| `explicit` | A value of `flow`: the flow starts only when the engineer runs `baseline-begin` or asks for the baseline. ADRs and standards still steer the code. | [begin the flow](../features/begin-the-flow.md), [course 6](../course/06-begin-the-flow.md) |
 | finish | `update.py finish REPO`: replaces the owned files and sets `baseline_version` once no migration is pending. | [course 2](../course/02-update-a-repository.md) |
 | flag | A file in `baseline/flags/` where the documentation agent records something the engineer should decide. | [documentation from the code](../features/documentation-from-the-code.md) |
+| flow | The path a piece of work takes: stage 1 brainstorm, stage 2 implement, stage 3 documentation, each of the first two ending at a gate. `baseline-begin` runs it. | [course 6](../course/06-begin-the-flow.md), [architecture](../architecture/README.md) |
+| flow mode | The `flow` key in `baseline/baseline.yml`: `auto` or `explicit`, with a missing key meaning `auto`. `init.py --flow` writes it, the migration `0.2.0-to-0.3.0` adds it and `check.py` validates it. | [course 1](../course/01-set-up-a-repository.md), [course 3](../course/03-check-the-baseline-folder.md) |
+| gate | The point at the end of a stage where the agent stops until the engineer explicitly accepts: after the desired-state file and after the code. Documentation has none. | [begin the flow](../features/begin-the-flow.md) |
 | `inferred` | The label on a reason in a course chapter that is the writer's guess, not stated in the code or its instructions. | [course 1](../course/01-set-up-a-repository.md) |
 | kit | `skills/baseline-init/assets/kit/`: the file bodies that `init.py` copies into a project. | [architecture](../architecture/README.md) |
 | Mermaid | A text format for diagrams that GitHub draws; every diagram in the baseline documents uses it. | [course 3](../course/03-check-the-baseline-folder.md) |
-| migration | A folder `migrations/FROM-to-TO/` with a `migrate.py` that moves project-owned files from one version to the next. None ships at 0.2.0. | [course 2](../course/02-update-a-repository.md) |
+| migration | A folder `migrations/FROM-to-TO/` with a `migrate.py` that moves project-owned files from one version to the next. One ships at 0.3.0, `0.2.0-to-0.3.0`, which adds `flow`. | [course 2](../course/02-update-a-repository.md) |
 | `mmdc` | The Mermaid command-line renderer. The check renders diagrams with it when it is on the `PATH`. | [course 3](../course/03-check-the-baseline-folder.md) |
 | notice | A line the check prints that never fails it, for example `not yet documented: course`. | [pull request check](../features/pull-request-check.md) |
 | owned file | A file the baseline writes whole and replaces on update: `baseline/baseline.md`, `baseline/check.py` and the workflow. Its first line is a header with a version and a hash. | [architecture](../architecture/README.md) |
 | plan | `update.py plan REPO`: shows versions, the next migration and the state of the owned files. | [course 2](../course/02-update-a-repository.md) |
 | pointer | The short block `init.py` adds to `AGENTS.md` that sends agents to `baseline/baseline.md`. | [course 1](../course/01-set-up-a-repository.md) |
 | revise run | A documentation run after the engineer comments on the documentation pull requests. | [course 5](../course/05-document-the-accepted-code.md) |
+| stage | One step of the flow, named in the list in `baseline/baseline.md` with the skill that runs it. There are three. | [course 6](../course/06-begin-the-flow.md) |
+| steering | ADRs and standards guiding agent-written code: the agent reads `baseline/adr/` and `baseline/standards/` before it generates code, in every flow mode. | [decisions and standards](../features/decisions-and-standards.md) |
 | stub | A skill that is only a placeholder: `baseline-refactor` says it is not implemented and stops. | [architecture](../architecture/README.md) |
 | tip | The last commit of the branch being documented. The documentation agent describes what exists there. | [course 5](../course/05-document-the-accepted-code.md) |
 | update run | The normal documentation run: it takes the diff of the stack and rewrites the documents whose behaviour the diff changes. | [course 5](../course/05-document-the-accepted-code.md) |

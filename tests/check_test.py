@@ -346,6 +346,83 @@ class CheckTest(TempRepoCase):
         (self.t / "README.md").write_text("# Root\n[x](nope.md)\n```\nunclosed\n")
         self.assertEqual(self.check().returncode, 0)
 
+    def design(self, rel="README.md", level="guidelines", extra=""):
+        path = self.t / "baseline" / "design-system" / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        line = "" if level is None else "level: %s\n" % level
+        path.write_text("# Design system\n%s\nUse shadcn/ui with its default theme.\n%s" % (line, extra))
+
+    def render_file(self, rel):
+        path = self.t / "baseline" / "design-system" / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("<p>page</p>\n")
+
+    def test_a_one_line_design_system_passes_with_no_required_sections(self):
+        self.baseline_yml()
+        for level in ("guidelines", "storybook", "guidelines <!-- the least detail -->"):
+            with self.subTest(level=level):
+                self.design(level=level)
+                r = self.check()
+                self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_a_design_system_without_its_root_readme_fails(self):
+        self.baseline_yml()
+        self.design("admin/README.md")
+        r = self.check()
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("baseline/design-system/README.md: missing", r.stdout)
+
+    def test_a_design_readme_without_a_known_level_fails_and_names_the_levels(self):
+        self.baseline_yml()
+        for level in (None, "", "render", "Guidelines", "renders # medium"):
+            with self.subTest(level=level):
+                self.design(level=level)
+                r = self.check()
+                self.assertEqual(r.returncode, 1, r.stdout)
+                self.assertIn("baseline/design-system/README.md", r.stdout)
+                self.assertIn("one of guidelines, renders, storybook", r.stdout)
+
+    def test_a_level_inside_a_comment_or_a_code_fence_does_not_count(self):
+        self.baseline_yml()
+        self.design(level=None, extra="<!--\nlevel: renders\n-->\n```\nlevel: guidelines\n```\n")
+        r = self.check()
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("no level: line", r.stdout)
+
+    def test_a_renders_design_needs_a_file_in_its_renders_folder(self):
+        self.baseline_yml()
+        self.design(level="renders")
+        r = self.check()
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("baseline/design-system/renders/ holds no file", r.stdout)
+        self.render_file("renders/.gitkeep")
+        self.assertEqual(self.check().returncode, 1)
+        self.render_file("renders/home/light.html")
+        r = self.check()
+        self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_a_frontends_own_readme_has_its_own_level_and_renders(self):
+        self.baseline_yml()
+        self.design(level="renders")
+        self.render_file("renders/home.html")
+        self.design("admin/README.md", level="renders")
+        r = self.check()
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("baseline/design-system/admin/renders/ holds no file", r.stdout)
+        self.render_file("admin/renders/home.html")
+        self.assertEqual(self.check().returncode, 0)
+        self.design("admin/README.md", level=None)
+        r = self.check()
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("baseline/design-system/admin/README.md: no level: line", r.stdout)
+
+    def test_a_readme_inside_renders_is_not_a_frontends_readme(self):
+        self.baseline_yml()
+        self.design(level="renders")
+        self.design("renders/README.md", level=None)
+        r = self.check()
+        self.assertEqual(r.returncode, 0, r.stdout)
+
     def test_it_writes_nothing(self):
         self.baseline_yml()
         self.all_docs()

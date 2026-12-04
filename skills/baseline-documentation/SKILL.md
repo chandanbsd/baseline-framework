@@ -15,7 +15,9 @@ Paths are relative to this skill's folder. Run the script with `python3`.
 
 You are a fresh agent: a new session or a subagent, started after the engineer accepted the code. You document what the code at the tip does, and nothing else.
 
-Read the code at the tip, `baseline/adr/`, `baseline/standards/`, `baseline/baseline.yml` and the documents already in `baseline/docs/`. Do not read `baseline/desired-state/` or the conversation: they say what was meant, and a document says what exists. In a repository of instructions, scripts or skills, the instruction files (`AGENTS.md`, the README, every `SKILL.md`), the scripts and the tests are the code, so read them too: they are where a command such as an install line comes from.
+Read the code at the tip, `baseline/adr/`, `baseline/standards/`, `baseline/design-system/` if it exists, `baseline/baseline.yml` and the documents already in `baseline/docs/`. Do not read `baseline/desired-state/` or the conversation: they say what was meant, and a document says what exists. In a repository of instructions, scripts or skills, the instruction files (`AGENTS.md`, the README, every `SKILL.md`), the scripts and the tests are the code, so read them too: they are where a command such as an install line comes from.
+
+The design system is what the UI should be, not what exists. Where the code contradicts it, raise a `breaks-rule` flag. Write no document about the design.
 
 ## The families
 

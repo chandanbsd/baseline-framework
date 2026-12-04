@@ -26,6 +26,8 @@ AGENTS.md                         a short pointer to baseline/baseline.md (creat
 CLAUDE.md                         @AGENTS.md, only if absent
 ```
 
+Init creates no `baseline/design-system/`: a project with a user-facing frontend gets one from the `baseline-design-system` skill.
+
 1. Put two questions to the engineer, one at a time.
    - Which of the six document families do not apply? All six are needed by default, so the answer is usually none. The families are `readme`, `architecture`, `course`, `features`, `deployment` and `reference`.
    - Should the flow start only when they ask (`explicit`: they run `baseline-begin` or say "use the baseline framework"), or also start by itself when they describe new work and you have questions (`auto`)? Recommend `auto`: it is how the baseline has behaved so far. In both modes ADRs and standards still steer the code.

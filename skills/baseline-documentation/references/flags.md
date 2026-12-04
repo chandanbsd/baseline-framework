@@ -8,7 +8,7 @@
 |---|---|
 | `empty-family` | A needed family has nothing to document at the tip. Write no page. The check fails until the engineer skips the family in `documents_skipped` or fills it. Never edit `documents_skipped` yourself. |
 | `stale-doc` | A document outside the run's diff says something the tip contradicts. Do not rewrite it. |
-| `breaks-rule` | The code contradicts an ADR or a standard. Name the rule. |
+| `breaks-rule` | The code contradicts an ADR, a standard or the design system. Name the rule. |
 | `inferred-reason` | A reason in a course chapter is your guess and the engineer should confirm it. One flag per chapter, listing its guesses. |
 | `overlap` | Adopt: documents outside `baseline/docs/` cover the same ground as a baseline document. One flag for a folder or a group, not one for each file. The team deletes the superseded ones in review. |
 | `command-failed` | A command that stays in the checkout failed for an environment reason. |

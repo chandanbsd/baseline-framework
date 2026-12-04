@@ -19,4 +19,4 @@ Why: <the reason>
 Not taken: <an option>, why it lost. <another option>, why it lost.
 
 ## Settles
-<!-- The ADRs and standards this leads to, as a list, or "none". -->
+<!-- The ADRs, standards and design-system changes this leads to, as a list, or "none". -->

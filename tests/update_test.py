@@ -339,6 +339,13 @@ class UpdateTest(TempRepoCase):
         self.assertIn("0.2.0-to-0.3.0/MIGRATION.md", r.stdout)
         self.assertIn("ignored 0.3.0-to-0.4.0: no migrate.py", r.stdout)
 
+    def test_a_repository_at_0_3_0_reaches_0_4_0_with_finish_alone(self):
+        self.make_repo("0.3.0")
+        r = run(UPDATE, "finish", self.t, "--installed-version", "0.4.0")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.version(), "baseline_version: 0.4.0")
+        self.assertEqual(self.header_version(), "0.4.0")
+
     def test_a_repository_at_the_installed_version_has_nothing_pending_in_the_shipped_folder(self):
         self.make_repo(kit.installed_version())
         r = run(UPDATE, "plan", self.t)

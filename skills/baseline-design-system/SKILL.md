@@ -3,7 +3,7 @@ name: baseline-design-system
 description: Create and update the design system of a project with a user-facing frontend, kept in baseline/design-system as the desired state of its UI (theme, colour palette, typography, shape, motion, voice and what the UI is built on, such as a component library). Use when the engineer names this skill, states or asks for a UI design decision (for example a new primary colour, a typeface, dark mode or adopting shadcn), or when a brainstorm raises a design-system question, whether the flow is auto or explicit. Not for choices that belong to one screen or feature, for how code is written or for system architecture.
 license: Apache-2.0
 metadata:
-  version: "0.3.0"
+  version: "0.4.0"
 ---
 
 # baseline-design-system

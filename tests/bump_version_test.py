@@ -28,13 +28,13 @@ class BumpVersionTest(unittest.TestCase):
 
     def test_bumps_all_six_and_changes_only_the_version_line(self):
         before = {n: (self.tmp / "skills" / n / "SKILL.md").read_text(encoding="utf-8") for n in NAMES}
-        r = run(TOOL, "0.3.1", "--root", self.tmp)
+        r = run(TOOL, "0.4.1", "--root", self.tmp)
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(self.versions(), {"0.3.1"})
+        self.assertEqual(self.versions(), {"0.4.1"})
         self.assertEqual(r.stdout.count("updated "), 6)
         for n in NAMES:
             after = (self.tmp / "skills" / n / "SKILL.md").read_text(encoding="utf-8")
-            self.assertEqual(after, before[n].replace('version: "0.3.0"', 'version: "0.3.1"'))
+            self.assertEqual(after, before[n].replace('version: "0.4.0"', 'version: "0.4.1"'))
 
     def test_rejects_a_bad_version_and_changes_nothing(self):
         before = snapshot(self.tmp)
@@ -46,17 +46,17 @@ class BumpVersionTest(unittest.TestCase):
                 self.assertEqual(snapshot(self.tmp), before)
 
     def test_second_run_is_a_no_op(self):
-        run(TOOL, "0.3.1", "--root", self.tmp)
-        r = run(TOOL, "0.3.1", "--root", self.tmp)
+        run(TOOL, "0.4.1", "--root", self.tmp)
+        r = run(TOOL, "0.4.1", "--root", self.tmp)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertNotIn("updated", r.stdout)
 
     def test_a_version_looking_line_in_the_body_is_left_alone(self):
         path = self.tmp / "skills" / "baseline-init" / "SKILL.md"
         path.write_text(path.read_text(encoding="utf-8") + '\n  version: "0.2.0"\n', encoding="utf-8")
-        r = run(TOOL, "0.3.1", "--root", self.tmp)
+        r = run(TOOL, "0.4.1", "--root", self.tmp)
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(read_version(self.tmp, "baseline-init"), "0.3.1")
+        self.assertEqual(read_version(self.tmp, "baseline-init"), "0.4.1")
         self.assertTrue(path.read_text(encoding="utf-8").endswith('\n  version: "0.2.0"\n'))
 
 

@@ -4,7 +4,7 @@ description: Ask the engineer questions about new work one at a time, each with 
 compatibility: Python 3.9+ (standard library only)
 license: Apache-2.0
 metadata:
-  version: "0.3.0"
+  version: "0.4.0"
 ---
 
 # baseline-brainstorm

@@ -4,7 +4,7 @@ description: Set up a repository for the baseline (ADRs and coding standards tha
 compatibility: Python 3.9+ (standard library only), git
 license: Apache-2.0
 metadata:
-  version: "0.3.0"
+  version: "0.4.0"
 ---
 
 # baseline-init

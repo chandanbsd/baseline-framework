@@ -4,7 +4,7 @@
 
 An **architecture decision record**, or **ADR**, is one file for one decision, written as the desired output in tight text. Read this when you make a decision and have to tell whether it needs an ADR, and when you write, change or remove one.
 
-ADRs and coding standards are the only documents that steer the code agents write. Both are living documents: edit, rewrite or delete them in place, and git history is the record. There is no draft or accepted status and no append-only rule.
+ADRs, coding standards and the design system are the only documents that steer the code agents write. All are living documents: edit, rewrite or delete them in place, and git history is the record. There is no draft or accepted status and no append-only rule.
 
 An ADR captures an architectural decision, which may carry domain reasoning for one pathway and some coding preference. A standard captures coding taste (`standards.md`). The Software Engineer says "this is an ADR". You may also suggest one, in the chat, and you write it only after their yes.
 
@@ -30,7 +30,7 @@ flowchart TD
 
 *A decision of impact is suggested at once and written after their yes, and a smaller call stays a ruling. The six are a test and not a gate: suggest the ADR and carry on.*
 
-A dependency is a decision of impact, but a dependency bump that the tests show is safe is a ruling.
+A dependency is a decision of impact, but a dependency bump that the tests show is safe is a ruling. A component library or a styling system belongs in the design system (`baseline/design-system/`), not in an ADR.
 
 ## How to write one
 

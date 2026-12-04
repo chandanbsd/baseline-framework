@@ -2,7 +2,7 @@
 
 ## When to read this
 
-A **standard** is a blanket rule about how code is written, with very limited exceptions, approved by the Software Engineer. Together with the ADRs (`adrs.md`) the standards are the only documents that steer the code agents write. They live in `baseline/standards/`, one file for each rule.
+A **standard** is a blanket rule about how code is written, with very limited exceptions, approved by the Software Engineer. Together with the ADRs (`adrs.md`) and the design system in `baseline/design-system/`, the standards are the only documents that steer the code agents write. They live in `baseline/standards/`, one file for each rule.
 
 Read this when you notice a preference in a conversation or a review comment, before you generate code, when generated code is wrong, and when you are asked to add, change or remove a rule.
 

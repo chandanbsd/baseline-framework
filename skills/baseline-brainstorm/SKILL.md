@@ -23,6 +23,7 @@ Send one short message: your questions, one line each, and a proposed name for t
 ## 2. Ask one question at a time
 
 - Lead with a diagram that fits the question. A diagram is a must. `references/diagram-guide.md` says which kind fits which question. Add a snippet or text only where it says more.
+- A question about the design system (how the UI looks, sounds or moves, or what it is built on) is asked as the `baseline-design-system` skill says, so load it. A render of the options may then stand in for the diagram.
 - Give the options, your recommendation first, and one reason.
 - Stay on the question until the engineer says done. Follow-up questions about the same decision come before the next question.
 - Keep notes of every decision as you go: the decision, why, and the options not taken. Write no file yet.
@@ -35,7 +36,7 @@ When no question is left, write `baseline/desired-state/<number>-<name>.md` from
 
 - **End state:** diagrams, then the expected result as a checklist.
 - **Arrival decisions:** one per answer that shaped the work: the decision, why, and each option not taken with a line on why it lost. Do not paste the Q&A.
-- **Settles:** the ADRs and standards the engineer said yes to, or `none`.
+- **Settles:** the ADRs and standards the engineer said yes to and the design-system changes they decided, or `none`.
 - Write for two readers: the engineer, who reviews it before any code, and the coding agent, which gets it as its single context. It must stand alone. Say what and why, never how.
 
 Put it on its own branch and open a PR if the repo has a GitHub remote and `gh` works. Otherwise commit it on a branch and say so. Tell the engineer to read it. If they comment, edit the file and wait again. Do not start coding before they accept it.

@@ -1,5 +1,12 @@
-# The root README describes skills and commands that no longer match the tip
+# The root README describes skills, commands and rules that no longer match the tip
 kind: stale-doc
 about: README.md
 
-The `baseline-desired-state` skill is now `baseline-brainstorm`, and lines 17, 53, 61, 74, 134 and 142 still name it (line 142 tells the reader which skills they should see). Lines 17, 74 and 159 say `baseline-documentation` is a stub, and line 74 lists the check script, its CI workflow and real migrations as still to do, although all three ship. Line 157 says no migration ships, and `0.2.0-to-0.3.0` does. Line 167 says 48 tests (the suite has 149). Lines 147 to 151 list `baseline.yml`, `docs/adr/TEMPLATE.md` and `docs/standards/TEMPLATE.md`, where `init.py` now writes eight lines that include `baseline/baseline.yml`, `baseline/adr/TEMPLATE.md` and `baseline/standards/TEMPLATE.md`. The five skills and `baseline-begin` are already named elsewhere (lines 55 and 112). The document was not rewritten.
+Lines of `README.md` that the tip contradicts. It was not edited: fix them in review, or replace it with the new overview.
+
+- 17, 53, 61, 74, 142: name `baseline-desired-state`, now `baseline-brainstorm`.
+- 17, 74, 159: call `baseline-documentation` a stub; 74 also lists the check, its CI workflow and real migrations as still to do.
+- 17, 22, 209, 231: count six playbooks (`docs/agents/` has five), and 231 links the missing `docs/agents/docs-agent.md`.
+- 52, 57: only ADRs and standards steer code (a design system also steers UI code), and CI checks three things (it checks more).
+- 147 to 151, 157, 167: old `init.py` output, "no migration ships" (`0.2.0-to-0.3.0` does) and 48 tests (157 at 053b3ee).
+- 229, 235, 249: an older stack order, the root `baseline.yml` (0.1.0) as the configuration (`baseline/baseline.yml` is at 0.4.0) and one kind of change per PR.

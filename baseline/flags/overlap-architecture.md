@@ -2,4 +2,4 @@
 kind: overlap
 about: docs/architecture/
 
-`docs/architecture/` (nine files) describes how the first design is built. `baseline/docs/architecture/README.md` now describes how the five skills are built. The team can delete the older folder in review once nothing links to it.
+`docs/architecture/` (nine files) describes how the first design is built. `baseline/docs/architecture/README.md` now describes how the six skills are built. The team can delete the older folder in review once nothing links to it.

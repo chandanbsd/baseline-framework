@@ -3,7 +3,7 @@ covers: what the engineer gets when a fresh agent documents the accepted code: t
 
 ## What it is and why
 
-After the engineer accepts the code, a fresh agent (a new session or a subagent, not the one that built it) reads the code, the ADRs, the standards and `baseline/baseline.yml`, and writes documents inside `baseline/docs/`. It reads neither the desired-state files nor the conversation, so it describes what exists and not what was meant. What it is unsure of or cannot write goes into `baseline/flags/`. The engineer reviews the result as pull requests.
+After the engineer accepts the code, a fresh agent (a new session or a subagent, not the one that built it) reads the code, the ADRs, the standards, the design system if there is one and `baseline/baseline.yml`, and writes documents inside `baseline/docs/`. It writes no document about the design. It reads neither the desired-state files nor the conversation, so it describes what exists and not what was meant. What it is unsure of or cannot write goes into `baseline/flags/`. The engineer reviews the result as pull requests.
 
 ## Who can use it
 
@@ -37,6 +37,7 @@ flowchart TD
 | the check fails with `the empty-family flag for X stands` | a needed family has nothing at the tip | skip the family in `documents_skipped`, or fill it |
 | an `overlap` flag | an older document covers the same ground | delete the older one in review |
 | a `stale-doc` flag | an existing document says something the code contradicts | fix or remove it; the agent does not rewrite it |
+| a `breaks-rule` flag | the code contradicts an ADR, a standard or the design system | change the code, or change the rule |
 | an `inferred-reason` flag | a reason in a course chapter is the agent's guess | confirm or correct it |
 | a `command-failed` flag | a command failed for an environment reason | fix the environment and run again |
 | a `link-readme` flag | the root README does not link `baseline/docs/README.md` | add the link |

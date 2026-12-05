@@ -3,11 +3,11 @@ covers: what the engineer sees when one skill carries a piece of work from reque
 
 ## What it is and why
 
-New work goes through three stages, and the engineer accepts at the end of the first two. The agent asks its questions and writes the desired-state file (stage 1), the engineer accepts it, the agent writes any ADRs and standards the engineer said yes to and then the code and reports against the file (stage 2), the engineer accepts the code, and a fresh agent documents it (stage 3). The `baseline-begin` skill runs the stages in the order `baseline/baseline.md` lists, so the order is written once, and it never starts a stage before the engineer's explicit accept.
+New work goes through three stages, and the engineer accepts at the end of the first two. The agent asks its questions and writes the desired-state file (stage 1), the engineer accepts it, the agent writes any ADRs and standards the engineer said yes to and any design-system changes they decided, then the code, and reports against the file (stage 2), the engineer accepts the code, and a fresh agent documents it (stage 3). The `baseline-begin` skill runs the stages in the order `baseline/baseline.md` lists, so the order is written once, and it never starts a stage before the engineer's explicit accept.
 
 ## Who can use it
 
-The engineer, in any repository that has a `baseline/` folder. How the flow starts is the repository's choice, recorded as `flow` in `baseline/baseline.yml`: `auto` or `explicit`, and a missing line means `auto`. In both modes the ADRs and standards in `baseline/adr/` and `baseline/standards/` steer the agent's code.
+The engineer, in any repository that has a `baseline/` folder. How the flow starts is the repository's choice, recorded as `flow` in `baseline/baseline.yml`: `auto` or `explicit`, and a missing line means `auto`. In both modes the ADRs and standards in `baseline/adr/` and `baseline/standards/` steer the agent's code, and a design system in `baseline/design-system/` steers its UI code.
 
 ## What a person can do
 
@@ -28,6 +28,7 @@ flowchart TD
 - **Start it.** Run the `baseline-begin` skill, or say in your request that you want the baseline (or the baseline framework) used. In an `auto` repository, describing new work to an agent that has questions also starts it: a question is anything the agent would otherwise have to guess that would change what gets built. In an `explicit` repository nothing else starts it.
 - **Skip the questions.** When the request raises none, the agent says so in one line, skips stage 1 and its gate, and builds against the request.
 - **Run one stage.** Naming a stage's skill, for example `baseline-brainstorm`, runs only that stage.
+- **Change only the design.** A UI design decision on its own goes to [Keep a design system](design-system.md) and does not start the flow.
 - **Accept, or comment.** Say clearly that you accept. Comments change the work, and the agent waits again.
 - **Change the mode.** Edit the `flow:` line of `baseline/baseline.yml` to `auto` or `explicit`.
 
@@ -43,4 +44,4 @@ flowchart TD
 
 ## Limits today
 
-The gates, the modes and the order of the stages are instructions an agent follows. The only code that touches them is `init.py` and the migration, which write `flow`, and `check.py`, which validates its value. `baseline-refactor` is not a stage.
+The gates, the modes and the order of the stages are instructions an agent follows. The only code that touches them is `init.py` and the migration, which write `flow`, and `check.py`, which validates its value. `baseline-refactor` and `baseline-design-system` are not stages.

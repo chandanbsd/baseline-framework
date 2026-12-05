@@ -3,7 +3,16 @@ covers: the baseline check a pull request shows, what it fails on, and how to ru
 
 ## What it is and why
 
-Every pull request and every push to `main` or `master` runs `python3 baseline/check.py` through `.github/workflows/baseline.yml`, under the name `baseline check`. It looks only inside `baseline/` and fails on five things: a `flow` in `baseline/baseline.yml` that is neither `auto` nor `explicit`, a document that exists but lacks a required section, a Mermaid diagram that is malformed or does not render, a link between baseline documents that points at nothing, and an `empty-family` flag for a family that is neither skipped nor written. The required headings are the ones the documentation skill's references list, and a test keeps the two lists equal.
+Every pull request and every push to `main` or `master` runs `python3 baseline/check.py` through `.github/workflows/baseline.yml`, under the name `baseline check`. It looks only inside `baseline/` and fails on:
+
+- a `flow` in `baseline/baseline.yml` that is neither `auto` nor `explicit`, or a skipped family that does not exist
+- a document that exists but lacks a required section
+- an unclosed code fence, or a Mermaid diagram that is malformed or does not render
+- a link between baseline documents that points at nothing
+- an `empty-family` flag for a family that is neither skipped nor written, or that names no family
+- a design system without its README, a design README without a valid `level:` line, or level `renders` with no render
+
+The required headings are the ones the documentation skill's references list, and a test keeps the two lists equal.
 
 ## Who can use it
 
@@ -20,7 +29,7 @@ flowchart LR
     E --> A
 ```
 
-*The same command gives the same lines on a laptop and in CI, except that CI also renders the diagrams.*
+*The same command runs on a laptop and in CI. Diagrams are rendered wherever `mmdc` is installed, which CI does.*
 
 - **Read the lines.** `error:` lines fail the check and name a file, and a line number for diagram and link errors. `notice:` lines never fail it: `not yet documented: course` says a needed family has no page yet.
 - **Run it locally.** `python3 baseline/check.py` checks the repository it lives in; `python3 baseline/check.py REPO` checks another; `--no-render` skips the renderer.
@@ -38,7 +47,10 @@ flowchart LR
 | `the empty-family flag for X stands` | the family has no page and is not skipped | write the family, or add it to `documents_skipped` |
 | `documents_skipped names an unknown family` | a typo in `baseline.yml` | use the six names |
 | `flow must be one of auto, explicit, not 'X'` | the `flow` line has another value | write `flow: auto` or `flow: explicit`, or delete the line: a missing `flow` means `auto` |
+| `design-system/README.md: missing` | the folder exists without its README | write it, or remove the folder |
+| `no level: line` or `level must be one of ...` | a design README does not state its level, or states another word | add `level: guidelines`, `renders` or `storybook` on its own line |
+| `level is renders but ... holds no file` | `renders/` is empty | add a render, or lower the level |
 
 ## Limits today
 
-It reads nothing outside `baseline/`, does not check that a document has its `covers:` line, and follows only links that point inside `baseline/`. A local run without `mmdc` cannot say that a diagram renders.
+It reads nothing outside `baseline/`, so it neither looks for a `storybook` catalogue nor compares the UI with the design system. It does not check that a document has its `covers:` line, and follows only links that point inside `baseline/`. A local run without `mmdc` cannot say that a diagram renders.

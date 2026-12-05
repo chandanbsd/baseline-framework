@@ -4,7 +4,7 @@ about: README.md
 
 Lines of `README.md` that the tip contradicts. It was not edited: fix them in review, or replace it with the new overview.
 
-- 17, 53, 61, 74, 142: name `baseline-desired-state`, now `baseline-brainstorm`.
+- 17, 53, 61, 74, 134, 142: name `baseline-desired-state`, now `baseline-brainstorm` (134 is in the recorded output of an older run).
 - 17, 74, 159: call `baseline-documentation` a stub; 74 also lists the check, its CI workflow and real migrations as still to do.
 - 17, 22, 209, 231: count six playbooks (`docs/agents/` has five), and 231 links the missing `docs/agents/docs-agent.md`.
 - 52, 57: only ADRs and standards steer code (a design system also steers UI code), and CI checks three things (it checks more).

@@ -15,7 +15,7 @@ flowchart TD
     W --> R["baseline/ folder, workflow, AGENTS.md pointer,<br/>CLAUDE.md: nothing committed"]
 ```
 
-*The same script runs twice with the same arguments, so the lines the engineer approves are the lines that are executed. Everything lands inside `baseline/` except the pointer, `CLAUDE.md` and the workflow.*
+*The same script runs twice with the same arguments, so the lines the engineer approves are the lines that are executed. Everything lands inside `baseline/` except the pointer, `CLAUDE.md` and the workflow. It follows [Init](../architecture/README.md#init) in the architecture overview.*
 
 ## Walkthrough
 
@@ -51,7 +51,7 @@ Three of the files are owned by the baseline: `kit.OWNED` names them, and `rende
 text = template % (version, _digest(body)) + "\n" + body   # header, then the shipped body
 ```
 
-A header reads `<!-- baseline version=0.3.0 sha256=<hash of the body> -->` in Markdown and `# baseline version=... sha256=...` in the two other files. `hashlib.sha256` hashes the body after line endings are turned into `\n`, so a file checked out with Windows line endings is not seen as edited. `version` comes from `kit.installed_version()`, which reads `metadata.version` out of the skill's own `SKILL.md` with a regular expression.
+A header reads `<!-- baseline version=0.4.0 sha256=<hash of the body> -->` in Markdown and `# baseline version=... sha256=...` in the two other files. `hashlib.sha256` hashes the body after line endings are turned into `\n`, so a file checked out with Windows line endings is not seen as edited. `version` comes from `kit.installed_version()`, which reads `metadata.version` out of the skill's own `SKILL.md` with a regular expression.
 
 **5. Keep, create, append.** For each file the script prints `keep` when the path exists and `create` when it does not, and queues only the creates. `AGENTS.md` has three outcomes.
 
@@ -62,11 +62,18 @@ verb = "keep" if kit.has_pointer(current) else "append"      # the file exists
 current, verb = NEW_AGENTS_MD, "create"                      # it does not
 ```
 
-`has_pointer` looks for the text `baseline/baseline.md`. `with_pointer` appends the four-line `AGENTS.pointer.md` after a blank line and uses the file's own line endings (`newline_of`). Files are opened with `newline=""` so Python does not translate line endings.
+`has_pointer` looks for the text `baseline/baseline.md`. `with_pointer` appends the four-line `AGENTS.pointer.md` after a blank line and uses the file's own line endings (`newline_of`). Files are opened with `newline=""` so Python does not translate line endings. The four lines are what every later agent session reads first.
 
-**6. Write.** Only after every check does the loop at the end create parent folders and write. `CLAUDE.md` is created with the single line `@AGENTS.md` when it is absent; when it exists without that line the script prints a `note:` and does not touch it.
+```markdown
+## Baseline
 
-A dry run on a new folder (ran on 276c586, with `--skip course,deployment --flow explicit`):
+Before you generate code, read `baseline/adr/` and `baseline/standards/`, and before UI code also `baseline/design-system/` if it exists.
+The rest of the baseline's instructions are in `baseline/baseline.md`. Read it before your first task.
+```
+
+**6. Write.** Only after every check does the loop at the end create parent folders and write. `CLAUDE.md` is created with the single line `@AGENTS.md` when it is absent; when it exists without that line the script prints a `note:` and does not touch it. Init creates no `baseline/design-system/`: `SKILL.md` says a project with a user-facing frontend gets one from the `baseline-design-system` skill (chapter 7).
+
+A dry run on a new folder (ran on 053b3ee, with `--skip course,deployment --flow explicit`):
 
 ```text
 create AGENTS.md
@@ -92,6 +99,7 @@ dry run: nothing written
 - **Write the instructions into `AGENTS.md`, or a short pointer to a file.** A pointer to `baseline/baseline.md`. Reason: `baseline.md` says it is "replaced whole when the baseline is updated", and `update.py` never writes `AGENTS.md`, so the pointer can stay put.
 - **A YAML or hash manifest for the owned files, or a header in each.** A header. Reason, `inferred`: a file carries its own version and hash wherever it is moved.
 - **Always start the flow by itself, only when asked, or let each repository choose.** Each repository chooses, with `init.py --flow` and `flow` in `baseline.yml`, and the agent recommends `auto`. Reason, stated in `SKILL.md`: `auto` "is how the baseline has behaved so far". In both modes the ADRs and standards still steer the code (`baseline.md`).
+- **Create a design system at init, or leave it to its own skill.** Init creates none and asks nothing about a frontend. Reason, from `SKILL.md`: it is a project with a user-facing frontend that gets one, from `baseline-design-system`.
 
 ## Pitfalls and failure modes
 
@@ -111,5 +119,5 @@ Init commits nothing and opens no pull request.
 1. Run `python3 skills/baseline-init/scripts/init.py "$(mktemp -d)" --dry-run --skip deployment,course`. Which line names the skipped families, and in what order? *`skipped families: course, deployment`: family order, not the order typed.*
 2. Initialise a temporary folder for real, then run the same command on it again. What happens? *Exit 2 with the "already initialised" error, and no file changes.*
 3. Find where the hash in `baseline/baseline.md` is computed, and why CRLF does not change it. *`_digest` in `kit.py`, over `_lf(body)`, which replaces `\r\n` with `\n` first.*
-4. Initialise a temporary folder for real with `--flow explicit` and read its `baseline/baseline.yml`. *Three lines: `baseline_version: 0.3.0`, `documents_skipped: []` and `flow: explicit`.*
+4. Initialise a temporary folder for real with `--flow explicit` and read its `baseline/baseline.yml`. *Three lines: `baseline_version: 0.4.0`, `documents_skipped: []` and `flow: explicit`.*
 5. Run `init.py` with `--flow sometimes`. What is printed, and is anything written? *`error: unknown flow 'sometimes'; the modes are auto, explicit`, exit 2, and the folder is untouched.*

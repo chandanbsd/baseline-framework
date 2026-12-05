@@ -3,7 +3,7 @@ covers: what the engineer sees when an agent sets a repository up for the baseli
 
 ## What it is and why
 
-The engineer asks their agent to initialise the baseline in a repository. The agent asks which document families do not apply and how the flow should start, shows a list of what it would write, and writes it after a yes. The repository then has a `baseline/` folder with the baseline's instructions, a check, templates for decisions and coding standards, a CI workflow, and a short pointer in `AGENTS.md` so every later agent session finds the instructions and reads the ADRs and standards before it writes code.
+The engineer asks their agent to initialise the baseline in a repository. The agent asks which document families do not apply and how the flow should start, shows a list of what it would write, and writes it after a yes. The repository then has a `baseline/` folder with the baseline's instructions, a check, templates for decisions and coding standards, a CI workflow, and a short pointer in `AGENTS.md` so every later agent session finds the instructions and reads the ADRs and standards before it writes code, and the design system before UI code.
 
 ## Who can use it
 
@@ -50,4 +50,4 @@ flowchart LR
 
 ## Limits today
 
-It does not commit, open a pull request or install the skills. An old root `baseline.yml` of an earlier layout is left alone.
+It does not commit, open a pull request or install the skills. It creates no design system: a project with a user interface gets one from [Keep a design system](design-system.md). An old root `baseline.yml` of an earlier layout is left alone.

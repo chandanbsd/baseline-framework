@@ -27,6 +27,7 @@ flowchart TD
 The plan lists: the repository's version and the installed one, the next migration with its dry run and, when it has one, its instructions file, later ones by name, whether `baseline.md`, `check.py` and the workflow are `unchanged`, `outdated`, `edited` or `missing`, and whether the `AGENTS.md` pointer is there. It ends with `up to date` when nothing is left to do.
 
 - **Choose the flow mode.** Moving a repository from 0.2.0 to 0.3.0 has one migration, `0.2.0-to-0.3.0`. The agent asks whether the flow should start only when you ask (`explicit`) or also by itself when you describe new work and it has questions (`auto`), and recommends `auto` because it keeps how the baseline behaved. The migration adds `flow: auto` to `baseline/baseline.yml` unless the line is already there; for `explicit` the agent writes the line first, and the migration keeps it.
+- **Move from 0.3.0 to 0.4.0.** There is no migration: the plan shows the three owned files as `outdated`, and `finish` replaces them. Your agents are then told about the design system.
 
 ## When things go wrong
 
@@ -40,4 +41,4 @@ The plan lists: the repository's version and the installed one, the next migrati
 
 ## Limits today
 
-Only the one migration ships, and it adds the flow mode. A kept edit to an owned file cannot be recorded: the plan keeps reporting it as `edited`, and the repository is not fully at the installed version. A deleted `check.py` or workflow stays deleted.
+Only the one migration ships, and it adds the flow mode. `AGENTS.md` is not rewritten, so a pointer written before 0.4.0 does not name the design system; `baseline.md` does. A kept edit to an owned file cannot be recorded: the plan keeps reporting it as `edited`, and the repository is not fully at the installed version. A deleted `check.py` or workflow stays deleted.

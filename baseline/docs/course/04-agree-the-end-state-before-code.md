@@ -1,5 +1,5 @@
 # Agree the end state before code
-covers: turning new work into an accepted desired-state file with the baseline-brainstorm questions protocol and next_number.py, as the first stage of the flow and before any code is written
+covers: turning new work into an accepted desired-state file with the baseline-brainstorm questions protocol and next_number.py, with what it settles as ADRs, standards or design-system changes, as the first stage of the flow and before any code is written
 
 ## The flow
 
@@ -9,7 +9,7 @@ flowchart TD
     B -->|"yes"| X["no brainstorm"]
     B -->|"no"| C["agent lists its questions and a proposed file name"]
     C --> N["next_number.py REPO prints NNNNN"]
-    N --> Q["one question at a time, each led by a diagram"]
+    N --> Q["one question at a time, each led by<br/>a diagram, or a render for design"]
     Q -->|"engineer says done"| M{"another question"}
     M -->|"yes"| Q
     M -->|"no"| F["write baseline/desired-state/NNNNN-name.md"]
@@ -18,7 +18,7 @@ flowchart TD
     G -->|"accepts"| D["stage 1 ends: baseline-begin carries on<br/>with the implement stage"]
 ```
 
-*Nothing is written until the last question is answered, and no code starts until the engineer accepts the file. The skill never starts by itself: `baseline-begin` runs it, or the engineer names it.*
+*Nothing is written until the last question is answered, and no code starts until the engineer accepts the file. The skill never starts by itself: `baseline-begin` runs it, or the engineer names it. It follows [the stages and their gates](../architecture/README.md#the-stages-and-their-gates) in the architecture overview.*
 
 ## Walkthrough
 
@@ -37,31 +37,32 @@ return "%05d" % (max(used) + 1 if used else 1)
 
 `^(\d{5})-` is a regular expression: exactly five digits at the start of a name, then a dash. A file and a folder both count, so a number is never reused. The agent then names the topic in two to four words, for example `00012-order-refunds`.
 
-**3. One question at a time.** For each question the agent leads with a diagram chosen from `references/diagram-guide.md`: an ER diagram for a data change, a sequence diagram or flowchart for a flow, a state diagram for a lifecycle, a component flowchart for parts and dependencies, side-by-side boxes for options. One idea per diagram, about twelve nodes at most, one italic line under it. The agent gives the options, its recommendation first with one reason, and stays on the question until the engineer says done. It keeps notes and writes no file yet.
+**3. One question at a time.** For each question the agent leads with a diagram chosen from `references/diagram-guide.md`: an ER diagram for a data change, a sequence diagram or flowchart for a flow, a state diagram for a lifecycle, a component flowchart for parts and dependencies, side-by-side boxes for options. One idea per diagram, about twelve nodes at most, one italic line under it. The agent gives the options, its recommendation first with one reason, and stays on the question until the engineer says done. It keeps notes and writes no file yet. A question about the design system (how the UI looks, sounds or moves, or what it is built on) is asked as the `baseline-design-system` skill says, which the agent loads then, and a render of the options may stand in for the diagram (chapter 7).
 
 **4. The file.** `assets/desired-state-template.md` has three parts.
 
 ```markdown
 ## End state          diagrams first, then a checklist of what is true when this is done
 ## Arrival decisions  ### D1. the decision / Why: / Not taken: an option, why it lost
-## Settles            the ADRs and standards this leads to, or "none"
+## Settles            the ADRs, standards and design-system changes this leads to, or "none"
 ```
 
-**5. What to record.** `references/deciding-adrs-and-standards.md` separates three outcomes.
+**5. What to record.** `references/deciding-adrs-and-standards.md` separates what a conversation can settle.
 
 | The engineer said | Record |
 |---|---|
 | "Every payload type is a record." | a standard |
 | "We will use Postgres, not DynamoDB." | an ADR |
+| "We will use shadcn." | a design-system change |
 | "Call that variable `total`." | neither |
 
-The agent may suggest one in the chat ("I would make this a standard", "I would make this an ADR") and the engineer may say it first. Only their yes puts it in the file's Settles part.
+A component library or a styling system is design-system material and not an ADR. The agent may suggest an ADR or a standard in the chat ("I would make this a standard", "I would make this an ADR") and the engineer may say it first. Only their yes puts one in the file's Settles part, which also lists the design-system changes they decided.
 
-**6. After acceptance.** The stage ends. When `baseline-begin` is running the flow it carries on with the next stage in `baseline/baseline.md`, which writes each listed ADR and standard in a decisions PR and then the code (chapter 6). When the engineer named this skill directly, the skill stops here.
+**6. After acceptance.** The stage ends. When `baseline-begin` is running the flow it carries on with the next stage in `baseline/baseline.md`, which writes each listed ADR, standard and design-system change in a decisions PR and then the code (chapter 6). No design-system file is written before that: its exact values wait in the arrival decisions. When the engineer named this skill directly, the skill stops here.
 
 **7. A deviation.** A decision that contradicts the file is put to the engineer with a before-and-after diagram. Only after an explicit yes does the agent amend the file, keeping the old option under "Not taken" with the reason it changed.
 
-Recorded on 276c586, in a temporary folder with `00001-a.md`, `00007-b.md` and a folder `00009-old` in `baseline/desired-state/`:
+Recorded on 053b3ee, in a temporary folder with `00001-a.md`, `00007-b.md` and a folder `00009-old` in `baseline/desired-state/`:
 
 ```text
 $ python3 skills/baseline-brainstorm/scripts/next_number.py REPO
@@ -85,6 +86,7 @@ $ python3 skills/baseline-brainstorm/scripts/next_number.py REPO
 | The repository path is wrong | `error: ... is not a directory`, exit 2 | Pass the repository root. |
 | The folder is empty or missing | it prints `00001` | Nothing: that is the first number. |
 | A deviation is settled silently | the file no longer matches the code | Ask with a diagram, then amend the file. |
+| The design system is edited during the brainstorm | `baseline/design-system/` changes before the file is accepted | Undo the edit; keep the values as arrival decisions and list the change under Settles. |
 | Context is compacted mid-task | the agent forgets the file | Re-read the accepted file. |
 
 ## Practice
@@ -93,3 +95,4 @@ $ python3 skills/baseline-brainstorm/scripts/next_number.py REPO
 2. Add `1-short.md` and `000011-x.md` and run it again. *Still `00010`: neither name matches five digits and a dash.*
 3. Which diagram does the guide choose for a question about the statuses an order passes through? *A state diagram (`stateDiagram-v2`).*
 4. The engineer says "from now on every handler returns a result object". An ADR, a standard or neither? *A standard: a blanket rule about how code is written.*
+5. The engineer says "we will use shadcn". Where does it go? *The design system, not an ADR.*

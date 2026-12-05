@@ -6,7 +6,7 @@ covers: a fresh agent writing baseline/docs and baseline/flags from the code at 
 ```mermaid
 flowchart TD
     S["engineer accepts the code"] --> SP["baseline-begin starts a fresh session or subagent<br/>and tells it only to run baseline-documentation"]
-    SP --> A["fresh agent reads code, ADRs, standards,<br/>baseline.yml and existing documents"]
+    SP --> A["fresh agent reads code, ADRs, standards, design system,<br/>baseline.yml and existing documents"]
     A --> M{"which run"}
     M -->|"no baseline/docs/: adopt"| AD["document everything,<br/>overlap flag per existing document"]
     M -->|"normal: update"| UP["git diff --name-only BASE...HEAD<br/>and covers.py pick the documents"]
@@ -20,13 +20,13 @@ flowchart TD
     PR --> CK["CI runs check.py (chapter 3)"]
 ```
 
-*The agent documents what exists at the tip and nothing it was told was intended: it never reads `baseline/desired-state/` or the conversation.*
+*The agent documents what exists at the tip and nothing it was told was intended: it never reads `baseline/desired-state/` or the conversation. It follows [a documentation run](../architecture/README.md#a-documentation-run) in the architecture overview.*
 
 ## Walkthrough
 
 Snippets are shortened, and a comment after `#` that is not in the source is added for you.
 
-**1. What the agent is.** `skills/baseline-documentation/SKILL.md` says the agent is a new session or subagent, started after the engineer accepted the code. It reads the code, `baseline/adr/`, `baseline/standards/`, `baseline/baseline.yml` and the documents already in `baseline/docs/`, and writes only inside `baseline/docs/` and `baseline/flags/`. In a repository of instructions, scripts or skills, the instruction files (`AGENTS.md`, the README, every `SKILL.md`), the scripts and the tests count as the code. In the flow it is stage 3: `baseline-begin` starts it in a fresh session or subagent, never inline, and gives it nothing but the instruction to run the skill, so it cannot see the conversation. No gate follows; the engineer reviews the documentation PRs (`baseline.md`).
+**1. What the agent is.** `skills/baseline-documentation/SKILL.md` says the agent is a new session or subagent, started after the engineer accepted the code. It reads the code, `baseline/adr/`, `baseline/standards/`, `baseline/design-system/` if it exists, `baseline/baseline.yml` and the documents already in `baseline/docs/`, and writes only inside `baseline/docs/` and `baseline/flags/`. In a repository of instructions, scripts or skills, the instruction files (`AGENTS.md`, the README, every `SKILL.md`), the scripts and the tests count as the code. In the flow it is stage 3: `baseline-begin` starts it in a fresh session or subagent, never inline, and gives it nothing but the instruction to run the skill, so it cannot see the conversation. No gate follows; the engineer reviews the documentation PRs (`baseline.md`).
 
 **2. The six families.** One file in `references/` per family tells the agent where to write and which headings are required. `baseline.yml` can skip families.
 
@@ -64,7 +64,7 @@ kind: stale-doc
 about: baseline/docs/architecture/README.md
 ```
 
-The kinds are `empty-family`, `stale-doc`, `breaks-rule`, `inferred-reason`, `overlap`, `command-failed`, `not-backed` and `link-readme`. Only `empty-family` is read by code: `about:` must be the family key, because `check.py` fails while that family is neither skipped nor written (chapter 3). The agent never edits `documents_skipped`.
+The kinds are `empty-family`, `stale-doc`, `breaks-rule`, `inferred-reason`, `overlap`, `command-failed`, `not-backed` and `link-readme`. Only `empty-family` is read by code: `about:` must be the family key, because `check.py` fails while that family is neither skipped nor written (chapter 3). The agent never edits `documents_skipped`. `breaks-rule` is for code that contradicts an ADR, a standard or the design system. The design system is what the UI should be, not what exists, so the agent writes no document about it.
 
 **7. Pull requests.** One PR per family in the order written, then a flags PR on top. The agent does not merge, deploy or publish. If the root `README.md` does not link `baseline/docs/README.md`, a `link-readme` flag says so.
 
@@ -75,6 +75,7 @@ The kinds are `empty-family`, `stale-doc`, `breaks-rule`, `inferred-reason`, `ov
 - **One document, or six families.** Six. Reason, `inferred`: how it is built, how to learn it, what it does for a user and what a term means are different questions, and a reader opens the page for theirs.
 - **Flags in the PR conversation, or as files.** Files in `baseline/flags/`. Reason, `inferred`: they travel with the branch and `check.py` can read them.
 - **Required headings in the reference only, or in the check too.** Both, and a test keeps them equal. Reason, `inferred`: the agent reads the reference and CI reads the check.
+- **Write up the design system, or only flag code that contradicts it.** Only flag. `SKILL.md` gives the reason: the design system is what the UI should be, not what exists.
 
 ## Pitfalls and failure modes
 
@@ -87,6 +88,7 @@ The kinds are `empty-family`, `stale-doc`, `breaks-rule`, `inferred-reason`, `ov
 | A review comment asks for what the code cannot back | a `not-backed` flag; nothing written | Explain in the flag. |
 | A reason in a chapter is a guess | the word `inferred` and one `inferred-reason` flag per chapter | The engineer confirms it. |
 | A document outside `baseline/docs/` covers the same ground | an `overlap` flag in adopt runs | The team deletes the old one in review. |
+| The UI code contradicts the design system | a `breaks-rule` flag that names the rule | Change the code, or change the design with `baseline-design-system`. |
 
 ## Practice
 

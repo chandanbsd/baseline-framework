@@ -71,7 +71,7 @@ The desired state of this project's UI. State only what you want to control: wha
 <What the UI is built on and how it looks, for example "Use shadcn/ui with its default theme.">
 ```
 
-`<!-- -->` is an HTML comment: it does not show when the Markdown is rendered, and the check skips it. One line of content can be enough, and no section is required. Chosen values are exact: hex codes, typeface names, sizes. A frontend's own README says which code it covers, and the root README links to it. Only the final design is kept, edited in place. A catalogue stays with the app code, and the skill never writes app code.
+`<!-- -->` is an HTML comment: it does not show when the Markdown is rendered. The check ignores such comments only when it reads the `level:` line, so a dead link inside a comment still fails the check. One line of content can be enough, and no section is required. Chosen values are exact: hex codes, typeface names, sizes. A frontend's own README says which code it covers, and the root README links to it. Only the final design is kept, edited in place. A catalogue stays with the app code, and the skill never writes app code.
 
 **7. When it takes effect.**
 

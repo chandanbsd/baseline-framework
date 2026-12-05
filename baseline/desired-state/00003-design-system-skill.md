@@ -76,7 +76,7 @@ flowchart TD
 
 **The skill**
 - [ ] A sixth skill, `baseline-design-system`, installs with the others. It loads when the engineer names it, states or asks for a design decision (theme, palette, type, what the UI is built on, and the like), or when a brainstorm raises a design-system question, in both flow modes.
-- [ ] In a repository with no frontend it says so and writes nothing.
+- [ ] In a repository that has no frontend and is not about to add one, it says so and writes nothing. (Amended by D9.)
 - [ ] It asks one question at a time, recommendation first, until the engineer says done, as `baseline-brainstorm` does. A visual question comes with a rendered view of the options, for example side by side in light and dark. Those renders are throwaway: kept outside the repository and never committed.
 - [ ] It writes only what the engineer decided.
 - [ ] On a frontend with no design system yet, it starts from what the code and any existing design documents already do and has the engineer confirm it. It does not edit or delete documents outside `baseline/`. It names the ones the new design system supersedes.
@@ -139,6 +139,10 @@ Not taken: keeping studies with the options passed over: history nobody uses. Ch
 ### D8. CI checks the root README, each level and the renders, and requires no sections
 Why: a misspelled level would silently change what agents keep current.
 Not taken: no new check, because a wrong level would pass unseen. Required sections such as colour and type: a one-line design system would need headings with nothing under them.
+
+### D9. A frontend the work is about to add counts as a frontend
+Why: a new app's design system can then go in its first decisions PR, before any UI code. The engineer confirmed it when they accepted the code.
+Not taken: writing nothing until the repository has a frontend, the first wording: the design could only be written after the UI it is meant to steer.
 
 ## Settles
 none

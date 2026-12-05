@@ -44,7 +44,7 @@ covers: the terms the baseline documents use, product and technical
 | notice | A line the check prints that never fails it, for example `not yet documented: course`. | [pull request check](../features/pull-request-check.md) |
 | owned file | A file the baseline writes whole and replaces on update: `baseline/baseline.md`, `baseline/check.py` and the workflow. Its first line is a header with a version and a hash. | [architecture](../architecture/README.md) |
 | plan | `update.py plan REPO`: shows versions, the next migration and the state of the owned files. | [course 2](../course/02-update-a-repository.md) |
-| pointer | The short block `init.py` adds to `AGENTS.md` that sends agents to `baseline/baseline.md`, and to the ADRs, standards and design system before they write code. | [course 1](../course/01-set-up-a-repository.md) |
+| pointer | The short block `init.py` adds to `AGENTS.md` that sends agents to `baseline/baseline.md`, to the ADRs and standards before they generate code, and to the design system, if there is one, before UI code. | [course 1](../course/01-set-up-a-repository.md) |
 | render | An HTML page or screenshot of a design. Renders of options are thrown away after the question; those kept in `renders/` show only the final design. | [course 7](../course/07-keep-the-design-system.md) |
 | revise run | A documentation run after the engineer comments on the documentation pull requests. | [course 5](../course/05-document-the-accepted-code.md) |
 | Settles | The part of a desired-state file that lists the ADRs, standards and design-system changes it leads to. | [course 4](../course/04-agree-the-end-state-before-code.md) |

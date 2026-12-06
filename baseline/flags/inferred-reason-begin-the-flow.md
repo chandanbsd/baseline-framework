@@ -2,4 +2,4 @@
 kind: inferred-reason
 about: baseline/docs/course/06-begin-the-flow.md
 
-Two reasons are marked `inferred`: why a repository may choose `explicit` and not always start the flow by itself, and why the order of the stages and the gates are instructions and not a script. Please confirm or correct them.
+Two reasons are marked `inferred`: why a team might choose which requests go through the stages, and why the order and gates are instructions an agent follows. Please confirm or correct them.

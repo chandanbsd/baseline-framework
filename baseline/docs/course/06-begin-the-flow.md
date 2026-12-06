@@ -5,9 +5,9 @@ covers: starting the baseline flow with baseline-begin and carrying a piece of w
 
 ```mermaid
 flowchart TD
-    R["engineer: runs baseline-begin, asks for the baseline,<br/>or in auto describes new work and the agent has questions"] --> M{"flow in baseline/baseline.yml<br/>and how it started"}
-    M -->|"explicit, and the engineer neither ran the skill<br/>nor asked for the baseline"| X["started by mistake: say so in one line,<br/>run no stage, steering only"]
-    M -->|"auto, or the engineer asked"| P["read baseline/baseline.md, flow, ADRs, standards,<br/>and the design system if the work touches the UI"]
+    R["engineer: runs baseline-begin, asks for the baseline,<br/>or in auto requests work and the agent has questions"] --> M{"flow in baseline/baseline.yml<br/>and how it started"}
+    M -->|"explicit, and the engineer neither ran the skill<br/>nor asked for the baseline"| X["say so in one line, follow standing<br/>instructions and run no stage"]
+    M -->|"auto, or the engineer asked"| P["read baseline/baseline.md, flow,<br/>ADRs, standards and the design system for UI work"]
     P --> S1["stage 1: baseline-brainstorm<br/>the desired-state file"]
     S1 -->|"gate: engineer accepts the file"| S2["stage 2: implement<br/>decisions PR with any design changes,<br/>then the code, then a report"]
     S2 -->|"gate: engineer accepts the code"| S3["stage 3: baseline-documentation<br/>fresh session or subagent"]
@@ -39,9 +39,9 @@ STAGE_SKILLS = ("baseline-brainstorm", "baseline-begin", "baseline-documentation
 
 `re.M` makes `^` match at the start of every line, so the pattern finds each numbered item. Recorded on 053b3ee, the test helper `stages()` returns `('1', 'Brainstorm', 'baseline-brainstorm')`, `('2', 'Implement', 'baseline-begin')` and `('3', 'Documentation', 'baseline-documentation')`, and `python3 -m unittest discover -s tests -p 'begin_test.py'` ran 7 tests, OK.
 
-**2. What starts the flow.** `baseline.md` says the engineer starts it with the `baseline-begin` skill, or with any request that names the baseline or the baseline framework as the way to do the work. In `auto` it also starts when the engineer describes new work and the agent has questions: a question is "anything you would otherwise have to guess that would change what gets built". In `explicit` nothing else starts it and no stage starts by itself. When it does not start, only steering applies: the agent still reads `baseline/adr/` and `baseline/standards/` before it generates code, and `baseline/design-system/` before UI code. A design decision on its own, such as a new primary colour, goes to `baseline-design-system` in both modes and does not start the flow. Naming one stage's skill runs only that stage. `flow` is read from `baseline/baseline.yml`, and a missing `flow` means `auto`.
+**2. What starts the flow.** The engineer starts it by invoking `baseline-begin` or asking to use the baseline. In `auto`, it also starts when the engineer requests work and the agent has questions that affect what gets built. In `explicit`, stages start on request. Naming a stage's skill runs that stage alone. Read `flow` in `baseline/baseline.yml`, with `auto` as the default. The standing interaction rules apply throughout the session, and the agent reads `baseline/adr/` and `baseline/standards/` before code in either mode. Agents also read `baseline/design-system/` before UI code. A design decision on its own, such as a new primary colour, goes to `baseline-design-system` in either mode.
 
-**3. Before the first stage.** `skills/baseline-begin/SKILL.md` has three steps. Read `baseline/baseline.md`, because its list is the order and the skill keeps no copy. Read `flow`: when it is `explicit` and the engineer neither ran the skill nor asked for the baseline, the flow was started by mistake, so say so in one line and run no stage. Read the ADRs and standards, and `baseline/design-system/` when the work touches the UI.
+**3. Before the first stage.** `skills/baseline-begin/SKILL.md` has the agent read `baseline/baseline.md`, then `flow`, then the ADRs and standards, and the design system if the work touches the UI. If it started without a request for the baseline in `explicit` mode, the agent says so in one line, follows the standing instructions and runs no stage.
 
 **4. Run the list.** For each stage, in order, `baseline-begin` runs the stage's skill, stops at the gate, says what the engineer should read and waits for an explicit accept. If the engineer comments, it changes the work and waits again. It never starts the next stage before the accept. A stage the list names that the skill does not describe is run by its own skill, so adding a stage to the list changes nothing in `baseline-begin`.
 
@@ -60,7 +60,7 @@ STAGE_SKILLS = ("baseline-brainstorm", "baseline-begin", "baseline-documentation
 ## Alternatives and why this one
 
 - **The order in every skill, or in one list.** One list, in `baseline.md`. Reason, stated in `tests/begin_test.py`: "The order lives once, in baseline.md: a stage skill that names its neighbour is restating it."
-- **The flow starts by itself, or only when asked, or the repository chooses.** The repository chooses with `flow`. `auto` is recommended because it is how the baseline behaved before the mode existed (`baseline-init` `SKILL.md`). Reason for `explicit`, `inferred`: a team may not want every description of new work to start questions.
+- **Choose when the flow starts.** The repository chooses with `flow`. The init skill recommends the default, `auto`. Reason for `explicit`, `inferred`: a team may want to choose which requests go through the stages.
 - **Stages in a subagent, or in the main session.** The main session, for brainstorm and implement. Reason, stated in `SKILL.md`: the stages need back and forth with the engineer. Documentation is the one exception and runs fresh, so that it describes what exists and not what was meant (`baseline-documentation` `SKILL.md`).
 - **A gate after documentation, or none.** None: the engineer reviews the documentation PRs (`baseline.md`).
 - **Run a design decision through the flow, or through its own skill.** Its own skill. Reason, stated in `baseline-design-system` `SKILL.md`: that skill is itself the brainstorm for the design system.
@@ -70,7 +70,7 @@ STAGE_SKILLS = ("baseline-brainstorm", "baseline-begin", "baseline-documentation
 
 | What happens | How it shows | What to do |
 |---|---|---|
-| The repository is `explicit` and the agent starts a stage after a plain request | the agent says it started the flow by mistake and carries on with steering only | Say "use the baseline framework" when you want the flow. |
+| The repository is `explicit` and the agent starts the flow after a plain request | the agent says it started by mistake and carries on with the standing instructions | Say "use the baseline framework" when you want the flow. |
 | The agent starts the next stage without an accept | nothing in code stops it | Say so; the rule is in `baseline.md` and `baseline-begin`. |
 | You name one stage's skill | only that stage runs | Run `baseline-begin` for the whole flow. |
 | `flow` is missing | it means `auto` | Nothing. |
@@ -83,7 +83,7 @@ STAGE_SKILLS = ("baseline-brainstorm", "baseline-begin", "baseline-documentation
 ## Practice
 
 1. Run `python3 -m unittest discover -s tests -p 'begin_test.py'`. How many tests, and which one fails if you swap two stages in the kit's `baseline.md`? *Seven; `test_the_list_is_numbered_in_order_and_names_each_stage_skill`.*
-2. In a repository with `flow: explicit` the engineer writes "add refunds to orders", and the agent has questions. Does the flow start? *No: only steering applies. It starts if the request also says to use the baseline framework.*
+2. In a repository with `flow: explicit` the engineer writes "add refunds to orders", and the agent has questions. When does the flow start? *When the engineer also asks to use the baseline or runs `baseline-begin`. The standing interaction rules and steering already apply.*
 3. The same request in a repository with `flow: auto`. *It starts, because the agent has questions.*
 4. What does the engineer see at the end of stage 2, and what happens next? *A report against the accepted file and a request to accept the code; the documentation stage starts only after they accept.*
 5. Which files change to add a fourth stage? *The list in `skills/baseline-init/assets/kit/baseline/baseline.md`, the stage's skill when it is not `baseline-begin`'s own, and the expected stages in `tests/begin_test.py`; `baseline-begin` itself does not change.*

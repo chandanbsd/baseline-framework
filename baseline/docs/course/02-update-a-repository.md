@@ -1,5 +1,5 @@
 # Update a repository
-covers: moving a project to the installed baseline version with update.py (plan, apply, finish), the migration 0.2.0-to-0.3.0 that adds the flow mode, a release with no migration (0.4.0), and the version bump that starts it
+covers: planning an update, migrating the flow mode, refreshing owned files and standing interaction rules at the installed version, and setting the version for a release
 
 ## The flow
 
@@ -60,7 +60,7 @@ class Stop(Exception):
 to_write = [spec for spec in kit.OWNED if (repo / spec.path).exists() or spec.recreate]
 ```
 
-Only `baseline/baseline.md` has `recreate=True`, so a `check.py` or workflow the team deleted stays deleted. A file's own line endings are kept.
+`kit.OWNED` sets `recreate=True` for `baseline/baseline.md` and the shipped interaction rule. A deleted check or workflow stays deleted. A file's own line endings are kept. `owned_status` checks both the version and the shipped body's hash, so a change to the shipped body can make a file `outdated` at the same version.
 
 **7. The migration that ships.** `migrations/0.2.0-to-0.3.0/migrate.py` adds the line `flow: auto` to `baseline/baseline.yml` when the file has no line that starts with `flow:` (a regular expression, `^flow[ \t]*:` in multiline mode). A `flow` that is already set is never touched, the file's line endings are kept, and a missing final newline is added first. Because only the engineer knows which mode they want, `MIGRATION.md` has the agent ask before `apply`: `auto` needs nothing more, and for `explicit` the agent writes `flow: explicit` itself and `migrate.py` then keeps it.
 
@@ -72,23 +72,23 @@ if FLOW_RE.search(text):
     return 0
 ```
 
-After it, `finish` replaces `baseline/baseline.md` with the text that holds the flow and the stage list.
+After a migration, `finish` installs the current instructions and interaction rule.
 
-**8. A release with no migration.** 0.4.0 ships none, so a project at 0.3.0 needs only `finish`. It replaces `baseline/baseline.md` (now with the design system rule), `baseline/check.py` (now with the design system checks) and the workflow, and sets `baseline_version`. It creates no `baseline/design-system/` and does not write `AGENTS.md`, so a pointer written before 0.4.0 keeps the sentence without the design system. `plan` still says `present`, because the pointer is recognised by the text `baseline/baseline.md`.
+**8. A release with no migration.** The update from 0.3.0 to 0.4.0 goes from `plan` to `finish`. It refreshes the baseline instructions and design-system checks, installs the interaction rule if it is missing and sets `baseline_version`. It creates no `baseline/design-system/` and does not write `AGENTS.md`, so a pointer written before 0.4.0 keeps the sentence without the design system. `plan` still says `present`, because the pointer is recognised by the text `baseline/baseline.md`.
 
-Recorded on 053b3ee, in a project that the 0.3.0 `init.py` of 6ebb25d made:
+A project already at 0.4.0 can also pick up the rule. Ran on c611eb8 in a temporary repository with the earlier 0.4.0 `baseline.md` and no interaction rule. Both commands exited 0. Output shortened:
 
 ```text
 $ update.py plan REPO
-current 0.3.0
+current 0.4.0
 installed 0.4.0
+interaction/answer-questions-before-acting.md: missing
 baseline.md: outdated
-check.py: outdated
-workflow: outdated
-AGENTS.md pointer: present                              (exit 0)
 $ update.py finish REPO --dry-run
-would replace baseline/baseline.md, baseline/check.py, .github/workflows/baseline.yml and set baseline_version to 0.4.0
+would replace baseline/interaction/answer-questions-before-acting.md, baseline/baseline.md, baseline/check.py, .github/workflows/baseline.yml and set baseline_version to 0.4.0
 ```
+
+The update tests on c611eb8 also exercised the real `finish` in a temporary repository and verified installation of the rule at the same version.
 
 Recorded on 053b3ee (output shortened), in a temporary repo made by `init.py` whose `baseline/baseline.yml` was then set back to `baseline_version: 0.2.0` with no `flow` line:
 
@@ -135,6 +135,7 @@ would replace baseline/baseline.md, baseline/check.py, .github/workflows/baselin
 | A migration fails, for example `baseline/baseline.yml` is missing or not UTF-8 | exit 1; `baseline_version` stays; nothing is rolled back | Check `git status`. |
 | The engineer wants `explicit`, and `apply` already ran | `migrate.py` added `flow: auto` | Change the line to `flow: explicit` by hand: `check.py` accepts both values. |
 | An owned file was edited | `finish` exit 4, naming the file | Show the diff; `--discard-edits` replaces it. Keeping the edit is not supported yet. |
+| A file blocks the shipped rule's directory | `plan` and `finish` exit 2 and name the blocking path | Move the blocking path and rerun the plan. |
 | `baseline_version` is missing or not `1.2.3` | exit 2 with the reason | Fix the line by hand. |
 | A migration folder has no `migrate.py` | `ignored NAME: no migrate.py`, and it never runs | Add the script. |
 | `AGENTS.md` pointer missing | `AGENTS.md pointer: missing` | Show `assets/kit/AGENTS.pointer.md` to the engineer; append after a yes. |

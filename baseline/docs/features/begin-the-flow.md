@@ -7,13 +7,13 @@ New work goes through three stages, and the engineer accepts at the end of the f
 
 ## Who can use it
 
-The engineer, in any repository that has a `baseline/` folder. How the flow starts is the repository's choice, recorded as `flow` in `baseline/baseline.yml`: `auto` or `explicit`, and a missing line means `auto`. In both modes the ADRs and standards in `baseline/adr/` and `baseline/standards/` steer the agent's code, and a design system in `baseline/design-system/` steers its UI code.
+The engineer, in any repository that has a `baseline/` folder. Set `flow` in `baseline/baseline.yml` to `auto` or `explicit`. A missing line means `auto`. The standing interaction rules apply in both modes, and ADRs and standards steer code. A design system in `baseline/design-system/` also steers UI code.
 
 ## What a person can do
 
 ```mermaid
 flowchart TD
-    A["start: run baseline-begin, ask for the baseline<br/>or the baseline framework, or in auto describe new work"] --> B["answer the agent's questions, one at a time"]
+    A["start: run baseline-begin, ask for the baseline,<br/>or in auto request work that raises questions"] --> B["answer the agent's questions, one at a time"]
     B --> C{"accept the desired-state file"}
     C -->|"comments"| B
     C -->|"accepted"| D["review the decisions PR, if any,<br/>then read the report on the code"]
@@ -25,7 +25,7 @@ flowchart TD
 
 *The agent waits at both acceptances. Documentation has no gate of its own: the pull requests are the review.*
 
-- **Start it.** Run the `baseline-begin` skill, or say in your request that you want the baseline (or the baseline framework) used. In an `auto` repository, describing new work to an agent that has questions also starts it: a question is anything the agent would otherwise have to guess that would change what gets built. In an `explicit` repository nothing else starts it.
+- **Start it.** Run `baseline-begin` or ask to use the baseline. In an `auto` repository a request for work also starts the flow when the agent has questions that affect what gets built. If you're exploring a change, the agent answers and waits for a go-ahead.
 - **Skip the questions.** When the request raises none, the agent says so in one line, skips stage 1 and its gate, and builds against the request.
 - **Run one stage.** Naming a stage's skill, for example `baseline-brainstorm`, runs only that stage.
 - **Change only the design.** A UI design decision on its own goes to [Keep a design system](design-system.md) and does not start the flow.

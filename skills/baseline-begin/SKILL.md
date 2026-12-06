@@ -1,6 +1,6 @@
 ---
 name: baseline-begin
-description: Start the baseline flow for a piece of work and carry it through its stages in order, stopping at each gate until the engineer explicitly accepts. Use when the engineer runs baseline-begin or asks to use the baseline or the baseline framework for the work, in any wording, and when the flow is auto in baseline/baseline.yml and the engineer describes new work and you have questions.
+description: Start the baseline flow for a piece of work and carry it through its stages in order, stopping at each gate until the engineer explicitly accepts. Use when the engineer runs baseline-begin or asks to use the baseline or the baseline framework for the work, in any wording, and when the flow is auto in baseline/baseline.yml and the engineer requests new work and you have questions.
 license: Apache-2.0
 metadata:
   version: "0.4.0"
@@ -13,7 +13,7 @@ Stay in the main session: the stages need back and forth with the engineer, so n
 ## Before the first stage
 
 1. Read `baseline/baseline.md`. Its list of stages is the only place the order is written. This skill carries the mechanics around the stages and never a second copy of the order.
-2. Read `flow` in `baseline/baseline.yml` (a missing `flow` means `auto`). If it is `explicit` and the engineer neither ran this skill nor asked for the baseline in their request, you started the flow by mistake. Say so in one line, run no stage and carry on with steering only.
+2. Read `flow` in `baseline/baseline.yml` (a missing `flow` means `auto`). If it is `explicit` and the engineer neither ran this skill nor asked for the baseline in their request, you started the flow by mistake. Say so in one line and follow the standing instructions in `baseline/baseline.md` without running a stage.
 3. Read `baseline/adr/`, `baseline/standards/` and, if the work touches the UI, `baseline/design-system/`.
 
 ## Run the list

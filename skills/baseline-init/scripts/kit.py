@@ -31,6 +31,13 @@ class OwnedFile:
 
 
 OWNED = (
+    OwnedFile(
+        "baseline/interaction/answer-questions-before-acting.md",
+        "baseline/interaction/answer-questions-before-acting.md",
+        "html",
+        "interaction/answer-questions-before-acting.md",
+        True,
+    ),
     OwnedFile("baseline/baseline.md", "baseline/baseline.md", "html", "baseline.md", True),
     OwnedFile("baseline/check.py", "baseline/check.py", "hash", "check.py", False),
     OwnedFile(".github/workflows/baseline.yml", "github-workflow/baseline.yml", "hash", "workflow", False),
@@ -55,6 +62,13 @@ def write_text(path: Path, text: str) -> None:
     """Write text without translating line endings."""
     with open(path, "w", encoding="utf-8", newline="") as f:
         f.write(text)
+
+
+def file_path_conflict(path: Path) -> Optional[Path]:
+    """Return the first existing path that prevents writing a file here, if any."""
+    if path.exists() and not path.is_file():
+        return path
+    return next((parent for parent in path.parents if parent.exists() and not parent.is_dir()), None)
 
 
 def installed_version() -> str:

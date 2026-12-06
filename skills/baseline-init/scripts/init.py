@@ -2,8 +2,7 @@
 """Set up a repository for the baseline.
 
 Usage: init.py <target> [--skip FAMILY,FAMILY] [--flow auto|explicit] [--dry-run]
-Writes the baseline/ folder (baseline.md, baseline.yml, adr/ and standards/ with their templates), appends a short
-pointer to AGENTS.md and creates CLAUDE.md when it is absent. Outside baseline/ it writes nothing else.
+Writes the baseline/ folder and its workflow, appends a short pointer to AGENTS.md and creates CLAUDE.md when it is absent.
 Prints one line per action: create <path>, append AGENTS.md or keep <path>, then any note: line and the flow mode.
 Never overwrites a file. Exits 2 when the target is not a directory, already holds baseline/baseline.yml, a family
 name or the flow mode is unknown or AGENTS.md is not UTF-8.
@@ -71,7 +70,12 @@ def main(argv: Optional[List[str]] = None) -> int:
         writes.append(("AGENTS.md", kit.with_pointer(current)))
 
     for rel, content in kit.kit_files(version, skipped, flow).items():
-        if (target / rel).exists():
+        dest = target / rel
+        conflict = kit.file_path_conflict(dest)
+        if conflict is not None:
+            print("error: %s blocks the file %s" % (conflict, dest), file=sys.stderr)
+            return 2
+        if dest.exists():
             print("keep %s" % rel)
         else:
             print("create %s" % rel)

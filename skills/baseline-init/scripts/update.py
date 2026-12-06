@@ -3,11 +3,9 @@
 
 Usage:
   update.py plan   <repo>                              the next pending migration with its dry run, the later ones by name,
-                                                       the state of baseline.md, check.py and the workflow, and of the
-                                                       AGENTS.md pointer
+                                                       the state of baseline-owned files and of the AGENTS.md pointer
   update.py apply  <repo> <migration-id> [--dry-run]   apply the next pending migration, then move baseline_version
-  update.py finish <repo> [--discard-edits] [--dry-run]  replace baseline/baseline.md, baseline/check.py and the
-                                                       workflow (the last two only if they exist), then move baseline_version
+  update.py finish <repo> [--discard-edits] [--dry-run]  refresh the baseline-owned files, then move baseline_version
 Options on every command: --installed-version V and --migrations-dir DIR (both exist for tests).
 Update never writes AGENTS.md: the pointer is added by init only, and plan reports when it is missing.
 
@@ -103,6 +101,9 @@ def scan(current: str, installed: str, migrations_dir: Path) -> Tuple[List[Migra
 def owned_status(repo: Path, spec: kit.OwnedFile, installed: str) -> str:
     """missing, edited (no header, or the body no longer matches its hash), outdated or unchanged."""
     path = repo / spec.path
+    conflict = kit.file_path_conflict(path)
+    if conflict is not None:
+        raise Stop("%s blocks the file %s" % (conflict, path), 2)
     if not path.exists():
         return "missing"
     try:
@@ -209,7 +210,7 @@ def cmd_finish(repo: Path, installed: str, migrations_dir: Path, discard_edits: 
                "it is" if len(edited) == 1 else "they are"),
             4,
         )
-    # A file the team deleted on purpose (the check, the workflow) stays deleted; baseline.md is written again.
+    # Recreate missing instructions and keep a deleted check or workflow deleted.
     to_write = [spec for spec in kit.OWNED if (repo / spec.path).exists() or spec.recreate]
     names = ", ".join(spec.path for spec in to_write)
     if dry_run:
@@ -240,9 +241,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     apply_.add_argument("repo", type=Path)
     apply_.add_argument("migration_id")
     apply_.add_argument("--dry-run", action="store_true", help="show the migration's dry run and change nothing")
-    finish = sub.add_parser("finish", parents=[common], help="replace baseline/baseline.md and move the version")
+    finish = sub.add_parser("finish", parents=[common], help="refresh the baseline-owned files and move the version")
     finish.add_argument("repo", type=Path)
-    finish.add_argument("--discard-edits", action="store_true", help="replace baseline/baseline.md even if it was edited")
+    finish.add_argument("--discard-edits", action="store_true", help="replace baseline-owned files even if they were edited")
     finish.add_argument("--dry-run", action="store_true", help="say what would happen and change nothing")
     args = parser.parse_args(argv)
 

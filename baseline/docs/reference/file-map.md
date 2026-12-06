@@ -9,6 +9,7 @@ covers: what each folder of the repository holds and which document explains it
 | `.github/workflows/` | `baseline.yml`: runs the check on pull requests and on pushes to `main` and `master` | [course 3](../course/03-check-the-baseline-folder.md) |
 | `baseline/` | This repository's own baseline: `baseline.md` (the baseline's instructions, with the stage list), `baseline.yml` (version, skipped families and the flow mode), `check.py`; no `design-system/`, as the repository has no user interface | [architecture](../architecture/README.md) |
 | `baseline/adr/` | `TEMPLATE.md` for decision records; no ADR is written yet | [decisions and standards](../features/decisions-and-standards.md) |
+| `baseline/interaction/` | Baseline-owned Markdown rules agents read at session start. The shipped rule is `answer-questions-before-acting.md`. | [discuss a change before acting](../course/08-discuss-a-change-before-acting.md) |
 | `baseline/standards/` | `TEMPLATE.md` for coding standards; no standard is written yet | [decisions and standards](../features/decisions-and-standards.md) |
 | `baseline/desired-state/` | The accepted desired-state files, named `NNNNN-name.md` | [course 4](../course/04-agree-the-end-state-before-code.md) |
 | `baseline/docs/` | These documents: `README.md`, `architecture/`, `course/`, `features/` and `reference/`; no `deploy/` because the family is skipped | [course 5](../course/05-document-the-accepted-code.md) |
@@ -16,7 +17,8 @@ covers: what each folder of the repository holds and which document explains it
 | `skills/` | The six Agent Skills, one folder each | [architecture](../architecture/README.md) |
 | `skills/baseline-init/` | `SKILL.md` for setting up and updating a repository | [course 1](../course/01-set-up-a-repository.md), [course 2](../course/02-update-a-repository.md) |
 | `skills/baseline-init/scripts/` | `init.py`, `update.py` and `kit.py`, which they share | [course 1](../course/01-set-up-a-repository.md), [course 2](../course/02-update-a-repository.md) |
-| `skills/baseline-init/assets/kit/` | The bodies `init.py` copies: `baseline/baseline.md`, `baseline/check.py`, the two templates, `github-workflow/baseline.yml`, `AGENTS.pointer.md` | [course 1](../course/01-set-up-a-repository.md) |
+| `skills/baseline-init/assets/kit/` | File bodies for the instructions, interaction rule, check, templates, workflow and pointer. | [course 1](../course/01-set-up-a-repository.md) |
+| `skills/baseline-init/assets/kit/baseline/interaction/` | Source Markdown for the shipped interaction rule. Init and update add the ownership header when writing it to a project. | [course 1](../course/01-set-up-a-repository.md), [course 2](../course/02-update-a-repository.md) |
 | `skills/baseline-init/migrations/` | A `README.md` with the migration contract and one migration, `0.2.0-to-0.3.0/`, which adds the flow mode | [course 2](../course/02-update-a-repository.md) |
 | `skills/baseline-begin/` | `SKILL.md` only: starts the flow and runs its stages in order, stopping at each gate | [course 6](../course/06-begin-the-flow.md) |
 | `skills/baseline-brainstorm/` | `SKILL.md` for the questions protocol, with `scripts/next_number.py`, `assets/desired-state-template.md` and two guides in `references/` | [course 4](../course/04-agree-the-end-state-before-code.md) |

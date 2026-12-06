@@ -1,5 +1,5 @@
 # Architecture
-covers: how the baseline skills are built: the six skills, the files init puts in a project, the design system a project may keep, the flow mode and the stages it starts, the check CI runs, and the flows between them
+covers: how the six skills set up and update a project, apply standing interaction rules, run the gated flow, keep a design system and check the baseline folder
 
 ## What the system is
 
@@ -23,7 +23,7 @@ Most of the system is instructions an agent reads (`SKILL.md` files, reference g
 | Python 3.9+, standard library only | every `scripts/*.py`, `baseline/check.py`, `tools/`, `compatibility:` in each `SKILL.md` that has scripts | Nothing to install; a test asserts the `Python 3.9` claim for every skill with a `scripts/` folder. |
 | The Agent Skills layout: a folder with `SKILL.md`, `scripts/`, `assets/`, `references/` | `skills/*/` | Any agent that reads `SKILL.md` can load a skill. |
 | YAML read by regular expression, not by a YAML library | `baseline/baseline.yml`, `update.py`, `check.py`, `migrate.py` | The three keys (`baseline_version`, `documents_skipped`, `flow`) must stay simple, one per line. |
-| One mode switch for the flow, `flow: auto` or `flow: explicit`, with a missing key meaning `auto` | `baseline/baseline.yml`, `baseline/baseline.md`, `init.py --flow`, `check.py` | Whether the flow also starts by itself is one line a team can change; steering holds in both modes. |
+| One mode switch for the flow, `flow: auto` or `flow: explicit`, with a missing key meaning `auto` | `baseline/baseline.yml`, `baseline/baseline.md`, `init.py --flow`, `check.py` | The setting controls when the flow starts. Interaction rules and code steering apply in both modes. |
 | The design system is Markdown in `baseline/design-system/`, each design README with a `level:` line (`guidelines`, `renders` or `storybook`) and no required sections | `baseline-design-system`, `baseline.md`, `check.py` | One line of content can be enough; agents read it before UI code. |
 | Mermaid for every diagram in the documents, checked by `check.py` | `baseline/check.py`, `.github/workflows/baseline.yml` | A diagram with an unknown type fails the check everywhere, and one the renderer rejects fails it where `mmdc` is installed, which CI does. |
 | GitHub Actions, with Node 22 and `@mermaid-js/mermaid-cli@12` | `.github/workflows/baseline.yml` | CI renders diagrams; a local run renders them only if `mmdc` is on the `PATH`. |
@@ -59,7 +59,7 @@ flowchart TB
         REF["baseline-refactor<br/>stub"]
     end
     subgraph PROJ["a project repository"]
-        BASE["baseline/<br/>baseline.md, baseline.yml, check.py,<br/>adr/, standards/, desired-state/, docs/, flags/,<br/>design-system/ if the project has one"]
+        BASE["baseline/<br/>baseline.md, baseline.yml, check.py,<br/>interaction/, adr/, standards/, desired-state/, docs/, flags/,<br/>design-system/ if the project has one"]
         PTR["AGENTS.md pointer<br/>CLAUDE.md with @AGENTS.md"]
         WF[".github/workflows/baseline.yml"]
     end
@@ -96,8 +96,8 @@ flowchart LR
 |---|---|
 | `skills/baseline-init/scripts/init.py` | Writes the `baseline/` layout, the workflow and the pointer; never overwrites; `--skip` names the families that do not apply, `--flow` the mode; `--dry-run` writes nothing. |
 | `skills/baseline-init/scripts/update.py` | `plan`, `apply`, `finish`: moves a project to the installed version through migrations, then replaces the owned files. |
-| `skills/baseline-init/scripts/kit.py` | The six family names, the two flow modes, the three owned files, the header and hash, the `AGENTS.md` pointer, the shipped version, and the text of a new `baseline/baseline.yml`. |
-| `skills/baseline-init/assets/kit/` | The bodies init copies: `baseline.md` (which holds the stage list and says how the design system steers), `check.py`, the workflow, both templates, the pointer. |
+| `skills/baseline-init/scripts/kit.py` | The six family names, the two flow modes, the four owned files, the header and hash, the `AGENTS.md` pointer, the shipped version, and the text of a new `baseline/baseline.yml`. |
+| `skills/baseline-init/assets/kit/` | The bodies init copies: `baseline.md` with the stage list and design-system instructions, the standing interaction rule, `check.py`, the workflow, both templates and the pointer. |
 | `skills/baseline-init/migrations/` | A contract in `README.md` and one migration, `0.2.0-to-0.3.0/` (`migrate.py` adds `flow: auto`; `MIGRATION.md` has the agent ask the engineer for the mode first). |
 | `skills/baseline-begin/` | `SKILL.md` only: reads the stage list in `baseline/baseline.md` and the `flow` mode, runs each stage in order, stops at each gate, writes the decisions PR and the code in the implement stage, and hands documentation to a fresh session or subagent. |
 | `skills/baseline-brainstorm/` | `SKILL.md` (the questions protocol; it never starts by itself), `scripts/next_number.py`, `assets/desired-state-template.md`, and two guides: which diagram fits a question, and what to record (a standard, an ADR, a design-system change or nothing). |
@@ -133,7 +133,7 @@ sequenceDiagram
     A->>E: shows the lines
     E->>A: yes
     A->>S: init.py REPO
-    S->>R: baseline/, workflow, AGENTS.md pointer, CLAUDE.md
+    S->>R: baseline/ including interaction/, workflow, AGENTS.md pointer, CLAUDE.md
     S-->>A: the same lines, exit 0
 ```
 
@@ -150,10 +150,10 @@ flowchart TD
     M -->|"exit 1, version stays, nothing rolled back"| F["engineer checks git status"]
     P -->|"none pending"| FIN["update.py finish REPO"]
     FIN -->|"exit 4, an owned file was edited"| D["engineer decides:<br/>--discard-edits or leave it"]
-    FIN -->|"exit 0"| OK["owned files replaced,<br/>baseline_version is the installed version"]
+    FIN -->|"exit 0"| OK["owned files refreshed, missing rules installed,<br/>baseline_version is the installed version"]
 ```
 
-*Migrations run one at a time and in order; the owned files are replaced only once none is pending. From 0.3.0 to 0.4.0 none is, so `finish` is the whole update.*
+*Migrations run one at a time. The move from 0.3.0 to 0.4.0 has no migration. Once none is pending, `finish` refreshes the owned files, including when the repository is already at the installed version.*
 
 ### The check on a pull request
 
@@ -174,17 +174,31 @@ sequenceDiagram
 
 *The workflow also runs on pushes to `main` and `master`.*
 
+### Interaction rules at session start
+
+```mermaid
+flowchart TD
+    A["AGENTS.md"] --> B["baseline/baseline.md"]
+    B --> R["read baseline/interaction/ Markdown"]
+    R --> Q{"question or request for work"}
+    Q -->|"question or exploration"| W["inspect if needed, answer and wait"]
+    W -->|"explicit go-ahead"| F["apply the flow mode and any gates"]
+    Q -->|"direct request for work"| F
+```
+
+*Every session reads the interaction rules. The shipped rule requires an answer before any change discussed in a question or exploration.*
+
 ### Starting the flow
 
 ```mermaid
 flowchart TD
-    Q["the engineer's request"] --> S{"does it start the flow"}
-    S -->|"no: explicit without a request for the baseline,<br/>or auto with no questions"| ST["steering only: read baseline/adr/ and baseline/standards/<br/>before code, and baseline/design-system/ before UI code"]
-    S -->|"yes: baseline-begin, a request naming the baseline,<br/>or in auto new work with questions"| B["baseline-begin reads baseline/baseline.md<br/>and flow in baseline/baseline.yml"]
+    Q["the engineer's authorized request"] --> S{"does it start the flow"}
+    S -->|"no: explicit without a request for the baseline,<br/>or auto with no questions"| ST["apply interaction rules, then read ADRs and standards before code<br/>and the design system before UI code"]
+    S -->|"yes: baseline-begin, a request naming the baseline,<br/>or in auto a work request with questions"| B["baseline-begin reads baseline/baseline.md<br/>and flow in baseline/baseline.yml"]
     B --> RUN["runs the stage list, top to bottom"]
 ```
 
-*Steering holds in both modes. In `explicit` nothing starts a stage unless the engineer asks; in `auto` new work with questions also does. A `flow` that is missing means `auto`. A design decision on its own goes to `baseline-design-system` and does not start the flow.*
+*Standing interaction rules and code steering apply in both modes. In `auto`, a request for work with questions about what to build also starts the flow. A `flow` that is missing means `auto`. A design decision on its own goes to `baseline-design-system` and does not start the flow.*
 
 ### The stages and their gates
 
@@ -243,7 +257,7 @@ erDiagram
         string flow "auto or explicit, missing means auto"
     }
     OWNED_FILE {
-        string path "baseline.md, check.py, workflow"
+        string path "baseline.md, interaction rule, check.py, workflow"
         string version "from the header line"
         string sha256 "of the body, LF normalised"
     }
@@ -276,7 +290,7 @@ erDiagram
 | File | Written by |
 |---|---|
 | `baseline/baseline.yml` | `init.py` creates it with all three keys; `update.py` rewrites only the `baseline_version` line; migration `0.2.0-to-0.3.0` appends `flow: auto` when the key is missing |
-| `baseline/baseline.md`, `baseline/check.py`, `.github/workflows/baseline.yml` | `init.py` creates them, `update.py finish` replaces them whole |
+| `baseline/baseline.md`, shipped files in `baseline/interaction/`, `baseline/check.py`, `.github/workflows/baseline.yml` | `init.py` creates them, `update.py finish` replaces them whole |
 | `baseline/adr/*.md`, `baseline/standards/*.md` | the agent, from the two templates |
 | `baseline/desired-state/NNNNN-name.md` | the agent, from the template, after the engineer's answers |
 | `baseline/design-system/**` | the agent, with `baseline-design-system`, holding only what the engineer decided; `init.py` creates none |
@@ -288,7 +302,7 @@ erDiagram
 Each owned file starts with one header line that records the version and a SHA-256 of everything after that line, so `update.py` can tell an edit from an old version.
 
 ```text
-<!-- baseline version=0.4.0 sha256=<64 hex digits> -->     baseline/baseline.md
+<!-- baseline version=0.4.0 sha256=<64 hex digits> -->     baseline.md and the shipped interaction rule
 # baseline version=0.4.0 sha256=<64 hex digits>            baseline/check.py and the workflow
 ```
 
@@ -302,17 +316,17 @@ level: guidelines        or: level: renders, level: storybook
 
 | Command | Exit codes |
 |---|---|
-| `init.py TARGET [--skip a,b] [--flow auto\|explicit] [--dry-run]` | 0 done; 2 refused (not a directory, already initialised, unknown family, unknown flow, `baseline` is a file, `AGENTS.md` not UTF-8) |
+| `init.py TARGET [--skip a,b] [--flow auto\|explicit] [--dry-run]` | 0 done; 2 refused (bad target, already initialised, unknown family or flow, blocked kit path, or non-UTF-8 `AGENTS.md`) |
 | `update.py plan REPO` | 0 ok; 1 the next migration's dry run failed; 2 refused; 3 repo newer than the skills |
 | `update.py apply REPO ID [--dry-run]` | 0 ok; 1 the migration (or its dry run) failed; 2 not the next pending migration; 3 repo newer than the skills |
-| `update.py finish REPO [--discard-edits] [--dry-run]` | 0 ok; 2 migrations pending; 3 repo newer than the skills; 4 an owned file was edited |
+| `update.py finish REPO [--discard-edits] [--dry-run]` | 0 ok; 2 refused, including pending migrations or a blocked owned path; 3 repo newer than the skills; 4 an owned file was edited |
 | `check.py [REPO] [--no-render]` | 0 passed; 1 failed (including a `flow` that is neither `auto` nor `explicit`, and a design system without what it must have); 2 not a directory |
 | `migrate.py REPO --dry-run` or `--confirm` | 0 done; 1 `baseline/baseline.yml` is missing or not UTF-8; 2 a bad command line |
 | `covers.py REPO` | 0 ok; 2 not a directory |
 | `next_number.py REPO` | 0 ok; 2 not a directory |
 | `bump_version.py VERSION [--root PATH]` | 0 ok; 2 not a version like 1.2.3 |
 
-The shipped `baseline.md` states the contract with the agent. On the mode: `flow` is `auto` or `explicit`, a missing `flow` means `auto`, the flow starts with the `baseline-begin` skill or a request that names the baseline (and, in `auto`, with new work that raises questions), and the list of stages in it is the only place the order is written. On steering: ADRs and standards steer agent-written code, the design system steers UI code too, and a design change goes into the design system first, through `baseline-design-system`. No script of the skills reads that text: the agent follows it. The only code that touches `flow` is `init.py` with `kit.py` and `migrate.py` (which write it) and `check.py` (which validates it).
+The shipped `baseline.md` states the contract with the agent. On the mode: `flow` is `auto` or `explicit`, a missing `flow` means `auto`, the flow starts with the `baseline-begin` skill or a request that names the baseline (and, in `auto`, with a request for work that raises questions about what to build), and the list of stages in it is the only place the order is written. On steering: ADRs and standards steer agent-written code, the design system steers UI code too, and a design change goes into the design system first, through `baseline-design-system`. The shipped `baseline.md` also tells the agent to read the Markdown rules in `baseline/interaction/` at session start. The agent follows these instructions directly. The only code that touches `flow` is `init.py` with `kit.py` and `migrate.py` (which write it) and `check.py` (which validates it).
 
 A migration is a folder `migrations/FROM-to-TO/` with `migrate.py` (`REPO --dry-run` prints and changes nothing; `REPO --confirm` applies; non-zero on failure) and an optional `MIGRATION.md`. `update.py` runs only the ones with `FROM` at or above the repo's version and `TO` at or below the installed version, in order of `FROM`.
 
@@ -328,14 +342,14 @@ stateDiagram-v2
     outdated --> unchanged: finish
     edited --> unchanged: finish with discard-edits
     unchanged --> missing: the team deletes it
-    missing --> unchanged: finish writes baseline.md again
+    missing --> unchanged: finish recreates instructions and rules
 ```
 
-*`check.py` and the workflow stay missing when deleted; only `baseline.md` is written again.*
+*`finish` recreates missing `baseline.md` and the shipped interaction rule. A deleted check or workflow stays missing.*
 
 ## Failure model
 
-- `init.py` decides every refusal before it writes the first file, and never overwrites: an existing file is reported as `keep`. An unknown flow mode is refused the same way as an unknown family.
+- `init.py` queues writes before writing files. It reports existing kit files as `keep` and exits 2 if a file blocks a required kit directory or a directory occupies a required kit file path. `update.py plan` and `finish` detect the same conflicts for owned paths.
 - `migrate.py` never overwrites a `flow` that is already set, so the engineer can choose `explicit` before it runs; a second run changes nothing. It keeps the file's line endings and adds a missing final newline before the new line. A missing or non-UTF-8 `baseline/baseline.yml` exits 1 with a message and no traceback.
 - `update.py apply` leaves `baseline_version` where it was when a migration exits non-zero, and rolls nothing back; the engineer checks `git status`.
 - `update.py finish` stops with exit 4 before writing anything when an owned file was edited. A missing header counts as an edit.
@@ -353,13 +367,13 @@ stateDiagram-v2
 
 ## Quality
 
-`python3 -m unittest discover -s tests -p '*_test.py'` ran on 053b3ee: 157 tests, OK (init 32, update 27, check 42, documentation 14, migration 16, skill rules 9, begin 7, brainstorm 6, version bump 4). The tests build their repositories in temporary directories and compare file snapshots to prove that dry runs and the read-only scripts write nothing. The check's Mermaid rendering is tested with a fake `mmdc`; the real renderer runs wherever `mmdc` is installed, CI included. The design-system rules of the check have their own tests. The instructions of `baseline-design-system` have none beyond the rules every skill must follow.
+`python3 -m unittest discover -s tests -p '*_test.py'` ran on c611eb8 with 159 tests passing. The tests use temporary repositories to check that init writes the shipped interaction rule with its header, that finish installs it at the same version, and that a blocked path causes refusal before writes. The check's Mermaid rendering is tested with a fake `mmdc`; the real renderer runs wherever `mmdc` is installed, CI included. The design-system rules of the check have their own tests. The instructions of `baseline-design-system` have none beyond the rules every skill must follow.
 
 ## Known limits
 
 - `baseline-refactor` does nothing yet. Its `SKILL.md` body still says it is a placeholder "in version 0.2.0", although the skill's version is 0.4.0.
 - One migration ships, `0.2.0-to-0.3.0`, and it only adds `flow`. There is none from 0.3.0 to 0.4.0.
-- No code enforces the flow: the mode, the gates and the stage order are instructions an agent follows. `check.py` validates only the value of `flow`.
+- The agent follows the interaction rules, flow mode, gates and stage order as instructions. `check.py` validates the value of `flow`.
 - No code compares UI code with the design system. `check.py` does not judge the design, look for the catalogue of a `storybook` design or check the level of a design README more than one folder below `baseline/design-system/`.
 - `update.py` never writes `AGENTS.md`, so a project set up before 0.4.0 keeps a pointer that does not name the design system. The replaced `baseline.md` does name it.
 - `update.py` cannot record that the team keeps an edit to an owned file: `plan` keeps reporting it as edited (`SKILL.md` says recording an override is not built).

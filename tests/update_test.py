@@ -14,6 +14,7 @@ import kit  # noqa: E402
 
 INIT = skill_dir("baseline-init") / "scripts" / "init.py"
 UPDATE = skill_dir("baseline-init") / "scripts" / "update.py"
+INTERACTION_RULE = "baseline/interaction/answer-questions-before-acting.md"
 
 MIGRATE = '''import sys
 from pathlib import Path
@@ -55,7 +56,7 @@ class UpdateTest(TempRepoCase):
         # the owned files that init wrote carry the installed version; age them to the repo's version
         self.age_owned(version)
 
-    OWNED = ("baseline/baseline.md", "baseline/check.py", ".github/workflows/baseline.yml")
+    OWNED = ("baseline/baseline.md", "baseline/check.py", ".github/workflows/baseline.yml", INTERACTION_RULE)
 
     def age_owned(self, version):
         for rel in self.OWNED:
@@ -215,20 +216,43 @@ class UpdateTest(TempRepoCase):
         self.assertIn("workflow: unchanged", r.stdout)
         self.assertIn("up to date", r.stdout)
 
-    def test_a_file_from_an_older_body_at_the_same_version_is_outdated_and_replaced(self):
+    def test_finish_at_the_same_version_refreshes_the_instructions_and_installs_the_missing_rule(self):
         # The shipped body can change without a version bump while the skills are developed.
         self.make_repo("0.2.0")
         path = self.t / "baseline" / "baseline.md"
+        rule = self.t / INTERACTION_RULE
+        rule.unlink()
+        rule.parent.rmdir()
         body = "old instructions\n"
         digest = hashlib.sha256(body.encode("utf-8")).hexdigest()
         path.write_text("<!-- baseline version=0.2.0 sha256=%s -->\n%s" % (digest, body))
         plan = self.upd("plan", installed="0.2.0").stdout
         self.assertIn("baseline.md: outdated", plan)
+        self.assertIn("interaction/answer-questions-before-acting.md: missing", plan)
         self.assertNotIn("up to date", plan)
+        dry_run = self.upd("finish", "--dry-run", installed="0.2.0")
+        self.assertEqual(dry_run.returncode, 0, dry_run.stderr)
+        self.assertIn(INTERACTION_RULE, dry_run.stdout)
+        self.assertFalse(rule.exists())
         r = self.upd("finish", installed="0.2.0")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertNotIn("old instructions", path.read_text())
-        self.assertIn("baseline.md: unchanged", self.upd("plan", installed="0.2.0").stdout)
+        self.assertIn("`baseline/interaction/`", path.read_text())
+        self.assertEqual(rule.read_text(), kit.render_owned(INTERACTION_RULE, "0.2.0"))
+        self.assertIn("up to date", self.upd("plan", installed="0.2.0").stdout)
+
+    def test_a_file_in_place_of_the_interaction_folder_blocks_finish_without_writes(self):
+        self.make_repo("0.2.0")
+        rule = self.t / INTERACTION_RULE
+        rule.unlink()
+        rule.parent.rmdir()
+        rule.parent.write_text("existing file\n")
+        before = snapshot(self.t)
+        r = self.upd("finish", installed="0.2.1")
+        self.assertEqual(r.returncode, 2, r.stderr)
+        self.assertIn("blocks the file", r.stderr)
+        self.assertIn(INTERACTION_RULE, r.stderr)
+        self.assertEqual(snapshot(self.t), before)
 
     def test_finish_overwrites_the_check_and_the_workflow(self):
         self.make_repo("0.2.0")
@@ -239,8 +263,12 @@ class UpdateTest(TempRepoCase):
                 self.assertIn("version=0.2.1 ", (self.t / rel).read_text().splitlines()[0] + " ")
         self.assertNotIn("outdated", self.upd("plan", installed="0.2.1").stdout)
 
-    def test_an_edited_check_or_workflow_is_reported_protected_and_named(self):
-        for rel, label in (("baseline/check.py", "check.py"), (".github/workflows/baseline.yml", "workflow")):
+    def test_other_edited_owned_files_are_reported_protected_and_named(self):
+        for rel, label in (
+            ("baseline/check.py", "check.py"),
+            (".github/workflows/baseline.yml", "workflow"),
+            (INTERACTION_RULE, "interaction/answer-questions-before-acting.md"),
+        ):
             with self.subTest(file=rel):
                 self.t = Path(tempfile.mkdtemp())
                 self.addCleanup(shutil.rmtree, self.t)
@@ -257,7 +285,7 @@ class UpdateTest(TempRepoCase):
                 self.assertEqual(r.returncode, 0, r.stderr)
                 self.assertNotIn("our own line", path.read_text())
 
-    def test_a_deleted_check_or_workflow_is_not_recreated_but_baseline_md_is(self):
+    def test_finish_recreates_deleted_instructions_and_leaves_the_deleted_check_and_workflow(self):
         self.make_repo("0.2.0")
         for rel in self.OWNED:
             (self.t / rel).unlink()
@@ -266,6 +294,7 @@ class UpdateTest(TempRepoCase):
             self.assertIn("%s: missing" % label, plan)
         self.assertEqual(self.upd("finish", installed="0.2.1").returncode, 0)
         self.assertTrue((self.t / "baseline" / "baseline.md").exists())
+        self.assertTrue((self.t / INTERACTION_RULE).exists())
         self.assertFalse((self.t / "baseline" / "check.py").exists())
         self.assertFalse((self.t / ".github" / "workflows" / "baseline.yml").exists())
 

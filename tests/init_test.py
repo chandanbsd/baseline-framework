@@ -11,12 +11,14 @@ import kit  # noqa: E402
 
 INIT = skill_dir("baseline-init") / "scripts" / "init.py"
 KIT = skill_dir("baseline-init") / "assets" / "kit"
+INTERACTION_RULE = "baseline/interaction/answer-questions-before-acting.md"
 LAYOUT = {
     "AGENTS.md",
     "CLAUDE.md",
     "baseline/baseline.md",
     "baseline/baseline.yml",
     "baseline/check.py",
+    INTERACTION_RULE,
     "baseline/adr/TEMPLATE.md",
     "baseline/standards/TEMPLATE.md",
     ".github/workflows/baseline.yml",
@@ -35,12 +37,16 @@ class InitTest(TempRepoCase):
         )
         self.assertEqual((self.t / "CLAUDE.md").read_text(), "@AGENTS.md\n")
 
-    def test_baseline_md_is_the_shipped_body_with_its_version_and_hash(self):
+    def test_baseline_instructions_and_the_interaction_rule_are_shipped_with_their_version_and_hash(self):
         run(INIT, self.t)
-        first, _, body = (self.t / "baseline" / "baseline.md").read_text().partition("\n")
-        shipped = (KIT / "baseline" / "baseline.md").read_text()
-        self.assertEqual(body, shipped)
-        self.assertEqual(first, "<!-- baseline version=0.4.0 sha256=%s -->" % hashlib.sha256(shipped.encode("utf-8")).hexdigest())
+        for rel in ("baseline/baseline.md", INTERACTION_RULE):
+            with self.subTest(file=rel):
+                first, _, body = (self.t / rel).read_text().partition("\n")
+                shipped = (KIT / rel).read_text()
+                self.assertEqual(body, shipped)
+                digest = hashlib.sha256(shipped.encode("utf-8")).hexdigest()
+                self.assertEqual(first, "<!-- baseline version=0.4.0 sha256=%s -->" % digest)
+        self.assertIn("`baseline/interaction/`", (self.t / "baseline/baseline.md").read_text())
 
     def test_check_and_workflow_are_the_shipped_assets_with_a_hashed_header(self):
         run(INIT, self.t)
@@ -139,6 +145,7 @@ class InitTest(TempRepoCase):
         r = run(INIT, self.t, "--dry-run")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("create baseline/baseline.yml", r.stdout)
+        self.assertIn("create %s" % INTERACTION_RULE, r.stdout)
         self.assertIn("dry run: nothing written", r.stdout)
         self.assertEqual(snapshot(self.t), {})
 
@@ -201,6 +208,17 @@ class InitTest(TempRepoCase):
         self.assertEqual(r.returncode, 2)
         self.assertIn("baseline", r.stderr)
         self.assertNotIn("Traceback", r.stderr)
+        self.assertEqual(snapshot(self.t), before)
+
+    def test_a_file_in_place_of_the_interaction_folder_blocks_init_without_writes(self):
+        blocker = self.t / "baseline/interaction"
+        blocker.parent.mkdir()
+        blocker.write_text("existing file\n")
+        before = snapshot(self.t)
+        r = run(INIT, self.t)
+        self.assertEqual(r.returncode, 2, r.stderr)
+        self.assertIn("blocks the file", r.stderr)
+        self.assertIn(INTERACTION_RULE, r.stderr)
         self.assertEqual(snapshot(self.t), before)
 
     def test_templates_do_not_claim_baseline_ownership(self):

@@ -1,5 +1,5 @@
 # Set up a repository
-covers: setting up a repository for the baseline with init.py, from the engineer's request and its two questions (skipped families and the flow mode) to the eight files written and nothing committed
+covers: setting up a repository with init.py, from choosing document families and a flow mode to installing the baseline instructions and interaction rule
 
 ## The flow
 
@@ -12,7 +12,7 @@ flowchart TD
     L --> Y{"engineer says yes"}
     Y -->|"no"| S["nothing written"]
     Y -->|"yes"| W["init.py REPO"]
-    W --> R["baseline/ folder, workflow, AGENTS.md pointer,<br/>CLAUDE.md: nothing committed"]
+    W --> R["baseline/ with interaction rules, workflow,<br/>AGENTS.md pointer, CLAUDE.md: nothing committed"]
 ```
 
 *The same script runs twice with the same arguments, so the lines the engineer approves are the lines that are executed. Everything lands inside `baseline/` except the pointer, `CLAUDE.md` and the workflow. It follows [Init](../architecture/README.md#init) in the architecture overview.*
@@ -21,7 +21,7 @@ flowchart TD
 
 Snippets are shortened, and a comment after `#` that is not in the source is added for you.
 
-**1. The agent's part.** `skills/baseline-init/SKILL.md` ("Init") tells the agent to ask two questions, one at a time: which of the six families do not apply (usually none), and whether the flow should start only when the engineer asks (`explicit`) or also by itself when they describe new work and the agent has questions (`auto`). It recommends `auto` ("it is how the baseline has behaved so far") and says that in both modes ADRs and standards still steer the code. The agent then runs the dry run with `--skip` and `--flow explicit` when chosen, shows the lines, `flow:` line included, and runs again only after a yes. `SKILL.md` is the skill's entry point: a YAML header (`name`, `description`, `compatibility`, `metadata.version`) that an agent reads to decide when to load it, then Markdown instructions.
+**1. The agent's part.** `skills/baseline-init/SKILL.md` has the agent ask which of the six document families to skip and how the flow should start. The skill recommends the default, `auto`, which can also start the flow when the engineer requests work and the agent has questions about what to build. In both modes the interaction rules apply and ADRs and standards steer code. The agent runs the dry run with the chosen settings, shows the output including the `flow:` line and writes the files after approval. An agent identifies a skill through the YAML header of its `SKILL.md` and follows the Markdown instructions below it.
 
 **2. Arguments.** `init.py` is a plain Python script. `argparse` reads `target`, `--skip`, `--flow` and `--dry-run`; `pathlib.Path` is a path object where `/` joins parts.
 
@@ -35,7 +35,7 @@ parser.add_argument("--dry-run", action="store_true", help="print what would hap
 
 `--skip` goes through `kit.parse_skip`, which accepts only the names in `kit.FAMILIES = ("readme", "architecture", "course", "features", "deployment", "reference")` and returns them in that order, so `--skip course,deployment` and `--skip deployment,course` give the same `baseline.yml`. `--flow` goes through `kit.parse_flow`, which accepts only `kit.FLOWS = ("auto", "explicit")` and defaults to `auto`.
 
-**3. Refusals come first.** Before anything is planned the script returns exit code 2 (a script's exit code is the number `main()` returns to `sys.exit`) when the target is not a folder, the family or the flow mode is unknown, `baseline/baseline.yml` exists, `baseline` is a file, or `AGENTS.md` is not UTF-8.
+**3. Refusals come first.** The script returns exit 2 for an invalid target, an unknown family or flow, an existing `baseline/baseline.yml` or a non-UTF-8 `AGENTS.md`. While planning each kit file it calls `kit.file_path_conflict`. That check finds a directory in place of an expected file or a file blocking one of its parent directories. The write loop starts only after the plan completes.
 
 **4. The file list.** `kit.kit_files(version, skipped, flow)` returns a dictionary from relative path to content. `baseline/baseline.yml` is built by `kit.baseline_yml` and holds the three keys the project owns.
 
@@ -44,14 +44,14 @@ parser.add_argument("--dry-run", action="store_true", help="print what would hap
 return "baseline_version: %s\ndocuments_skipped: [%s]\nflow: %s\n" % (version, ", ".join(skipped), flow)
 ```
 
-Three of the files are owned by the baseline: `kit.OWNED` names them, and `render_owned` puts a header line in front of the shipped body.
+`kit.OWNED` names four baseline-owned files, including `baseline/interaction/answer-questions-before-acting.md`. `render_owned` puts a header line in front of each shipped body.
 
 ```python
 # skills/baseline-init/scripts/kit.py
 text = template % (version, _digest(body)) + "\n" + body   # header, then the shipped body
 ```
 
-A header reads `<!-- baseline version=0.4.0 sha256=<hash of the body> -->` in Markdown and `# baseline version=... sha256=...` in the two other files. `hashlib.sha256` hashes the body after line endings are turned into `\n`, so a file checked out with Windows line endings is not seen as edited. `version` comes from `kit.installed_version()`, which reads `metadata.version` out of the skill's own `SKILL.md` with a regular expression.
+The Markdown files use `<!-- baseline version=0.4.0 sha256=<hash of the body> -->`. The check and the workflow use `# baseline version=... sha256=...`. `hashlib.sha256` hashes the body after line endings are turned into `\n`, so a file checked out with Windows line endings is not seen as edited. `kit.installed_version()` reads `metadata.version` from the skill's `SKILL.md` with a regular expression.
 
 **5. Keep, create, append.** For each file the script prints `keep` when the path exists and `create` when it does not, and queues only the creates. `AGENTS.md` has three outcomes.
 
@@ -73,10 +73,11 @@ The rest of the baseline's instructions are in `baseline/baseline.md`. Read it b
 
 **6. Write.** Only after every check does the loop at the end create parent folders and write. `CLAUDE.md` is created with the single line `@AGENTS.md` when it is absent; when it exists without that line the script prints a `note:` and does not touch it. Init creates no `baseline/design-system/`: `SKILL.md` says a project with a user-facing frontend gets one from the `baseline-design-system` skill (chapter 7).
 
-A dry run on a new folder (ran on 053b3ee, with `--skip course,deployment --flow explicit`):
+A dry run on a new folder (ran on c611eb8, with `--skip course,deployment --flow explicit`):
 
 ```text
 create AGENTS.md
+create baseline/interaction/answer-questions-before-acting.md
 create baseline/baseline.md
 create baseline/check.py
 create .github/workflows/baseline.yml
@@ -98,7 +99,7 @@ dry run: nothing written
 - **Copy `check.py` into the project, or run it from the skill's folder.** It is copied to `baseline/check.py` and the workflow runs `python3 baseline/check.py`. Reason, `inferred`: CI in the project should not need the skills installed.
 - **Write the instructions into `AGENTS.md`, or a short pointer to a file.** A pointer to `baseline/baseline.md`. Reason: `baseline.md` says it is "replaced whole when the baseline is updated", and `update.py` never writes `AGENTS.md`, so the pointer can stay put.
 - **A YAML or hash manifest for the owned files, or a header in each.** A header. Reason, `inferred`: a file carries its own version and hash wherever it is moved.
-- **Always start the flow by itself, only when asked, or let each repository choose.** Each repository chooses, with `init.py --flow` and `flow` in `baseline.yml`, and the agent recommends `auto`. Reason, stated in `SKILL.md`: `auto` "is how the baseline has behaved so far". In both modes the ADRs and standards still steer the code (`baseline.md`).
+- **Choose a flow mode per repository.** `init.py --flow` writes the choice into `baseline/baseline.yml`. The skill recommends `auto` because it is the default. Each mode follows the same interaction and steering rules (`baseline.md`).
 - **Create a design system at init, or leave it to its own skill.** Init creates none and asks nothing about a frontend. Reason, from `SKILL.md`: it is a project with a user-facing frontend that gets one, from `baseline-design-system`.
 
 ## Pitfalls and failure modes
@@ -110,6 +111,7 @@ dry run: nothing written
 | A mode other than `auto` or `explicit` | `error: unknown flow 'sometimes'; the modes are auto, explicit`, exit 2, nothing written | Use `auto` or `explicit`. |
 | `CLAUDE.md` exists without `@AGENTS.md` | `note: CLAUDE.md does not import AGENTS.md ...` | Add the line, after the engineer agrees. |
 | `AGENTS.md` is not UTF-8 | `error: AGENTS.md is not UTF-8 text ...`, exit 2 | Fix the file by hand. |
+| A file occupies `baseline/interaction` | `error: ... blocks the file ...`, exit 2 | Move the blocking file before rerunning init. |
 | Something is already at the path of a template | `keep <path>` instead of `create` | Nothing: it is never overwritten. |
 
 Init commits nothing and opens no pull request.

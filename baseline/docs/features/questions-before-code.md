@@ -27,7 +27,7 @@ sequenceDiagram
 
 *The agent stays on a question until the engineer says done, and the file is written only after the last one.*
 
-- **Start it.** Run `baseline-begin` or ask for the baseline (see [Begin the flow](begin-the-flow.md)). In an `auto` repository, describing new work to an agent that has questions also starts it.
+- **Start it.** Run `baseline-begin` or ask for the baseline (see [Begin the flow](begin-the-flow.md)). In an `auto` repository, a request for work also starts the flow when the agent has questions that affect what gets built.
 - **Rename the file.** The agent proposes a name such as `00012-order-refunds`; the number is the highest in use plus one.
 - **Answer with a recommendation in front of you.** Each question gives options, the agent's pick first, and one reason.
 - **Read the file.** It has an end state (diagrams, then a checklist), arrival decisions (the decision, why, the options not taken) and the ADRs, standards and design-system changes it settles.

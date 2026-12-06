@@ -3,13 +3,14 @@ covers: the whole repository, how to run it and where things are
 
 ## What this is
 
-The baseline is six Agent Skills in `skills/` that a coding agent follows in a project: `baseline-init` sets a project up (a `baseline/` folder, a check, a CI workflow, templates for ADRs and coding standards, and a flow mode) and keeps it current, `baseline-begin` starts the flow and carries a piece of work through its stages, stopping at each gate until the engineer accepts, `baseline-brainstorm`, the first stage, asks the engineer questions one at a time and writes the agreed end state before any code, `baseline-documentation`, the last stage, writes the project's documents from the accepted code, `baseline-design-system` keeps the design system of a project with a user interface, and `baseline-refactor` is a placeholder. Most of it is instructions in `SKILL.md` files; the code is a few Python scripts (standard library only), one check and its tests. This repository is a project of its own baseline, so its `baseline/` folder is the output of `init.py`.
+The baseline is six Agent Skills for working with coding agents. `baseline-init` installs and updates the project's instructions, standing interaction rule, check, workflow and templates. The rule applies in every session and tells the agent to answer exploratory questions and wait for a go-ahead before changing files. `baseline-begin` runs the work through the baseline flow and waits for the engineer at each gate. `baseline-brainstorm` helps agree on the end state, and `baseline-documentation` writes from the accepted code. `baseline-design-system` keeps a project’s design system. `baseline-refactor` is a placeholder. The small Python scripts and the baseline check use only the standard library. This repository uses the same baseline layout.
 
 ```mermaid
 flowchart LR
     ENG["Software Engineer"] --> AG["Coding agent"]
     AG -->|"follows"| SK["skills/<br/>init, begin, brainstorm, design system,<br/>documentation, refactor stub"]
     SK -->|"writes"| PRJ["a project's baseline/ folder"]
+    PRJ -->|"standing interaction rules"| AG
     PRJ -->|"pull request"| CI["GitHub Actions<br/>python3 baseline/check.py"]
     CI -->|"pass or fail"| ENG
 ```
@@ -55,7 +56,7 @@ flowchart LR
    python3 -m unittest discover -s tests -p '*_test.py'
    ```
 
-   Ran on 053b3ee: `Ran 157 tests`, `OK`.
+   Ran on c611eb8 with 159 tests passing.
 
 3. Run the check.
 
@@ -63,7 +64,7 @@ flowchart LR
    python3 baseline/check.py
    ```
 
-   Ran on 053b3ee with the documentation files added: `0 errors`; one notice says that `mmdc` rendered 38 Mermaid blocks.
+   Ran on c611eb8 with these documentation changes. `mmdc` rendered 42 Mermaid blocks, and the check reported zero errors.
 
 4. See what setting up a project would write, without writing it.
 
@@ -71,7 +72,7 @@ flowchart LR
    python3 skills/baseline-init/scripts/init.py "$(mktemp -d)" --dry-run
    ```
 
-   Ran on 053b3ee: eight `create` lines (`AGENTS.md`, `baseline/baseline.md`, `baseline/check.py`, `.github/workflows/baseline.yml`, `baseline/baseline.yml`, `CLAUDE.md`, `baseline/adr/TEMPLATE.md`, `baseline/standards/TEMPLATE.md`), then `flow: auto` and `dry run: nothing written`. Add `--flow explicit` to see the other mode.
+   Ran on c611eb8. The dry run printed nine `create` lines, including `baseline/interaction/answer-questions-before-acting.md`, then `flow: auto` and `dry run: nothing written`. Add `--flow explicit` to see the other mode.
 
 5. Install the skills into a project, from that project's root, and ask its agent to initialise the baseline there.
 
@@ -94,6 +95,7 @@ baseline-framework/
     baseline.md          the baseline's instructions to agents (owned by the baseline)
     baseline.yml         version, skipped families and the flow mode
     check.py             the check CI runs (owned by the baseline)
+    interaction/         standing rules agents read at session start (shipped rules owned by the baseline)
     adr/  standards/     templates only so far
     desired-state/       accepted desired-state files
     docs/                these documents
@@ -122,10 +124,10 @@ Nothing here is a secret.
 |---|---|---|---|
 | `baseline_version` | the version the project is at; `update.py` compares it with the installed one | the installed version (0.4.0) | `baseline/baseline.yml` |
 | `documents_skipped` | document families that do not apply | `[]`; `[deployment]` in this repository | `baseline/baseline.yml`, from `init.py --skip` |
-| `flow` | `auto`: the flow also starts when the engineer describes new work and the agent has questions; `explicit`: only when they run `baseline-begin` or ask for the baseline. A missing key means `auto` | `auto`; `auto` in this repository | `baseline/baseline.yml`, from `init.py --flow` or the migration `0.2.0-to-0.3.0` |
+| `flow` | `auto`: the flow also starts when the engineer requests work and the agent has questions that affect what gets built; `explicit`: only when they run `baseline-begin` or ask for the baseline. Both modes apply the standing interaction rules. | `auto`, including when the key is absent | `baseline/baseline.yml`, from `init.py --flow` or the migration `0.2.0-to-0.3.0` |
 | `metadata.version` | the version of a skill; the six must match | `0.4.0` | each `skills/*/SKILL.md`, set by `python3 tools/bump_version.py VERSION` |
 | `level:` | how much of a design system is kept up to date: `guidelines`, `renders` or `storybook` | `guidelines` in the template | `baseline/design-system/README.md` and each frontend's own; this repository has none |
-| `mmdc` on the `PATH` | when present, the check renders each Mermaid block | not installed | your environment |
+| `mmdc` on the `PATH` | when present, the check renders each Mermaid block | optional locally | your environment |
 | `CI` or `GITHUB_ACTIONS` | when set, the check starts the renderer's browser with `--no-sandbox` | unset | the CI runner |
 
 ## Troubleshooting
@@ -141,4 +143,6 @@ Nothing here is a secret.
 | the agent ignores the design system | `baseline/baseline.md` is older than 0.4.0 | update the project; see [course 2](course/02-update-a-repository.md) |
 | `error: the repo is at X, newer than the installed skills` | the skills are older than the project | update the skills first |
 | the agent does not see the baseline instructions | `AGENTS.md` lacks the pointer, or `CLAUDE.md` lacks `@AGENTS.md` | see [set up a repository](features/set-up-a-repository.md) |
-| the agent does not start the flow when you describe new work | `flow` is `explicit`, or the project is still at 0.2.0 | run `baseline-begin` or ask for the baseline; see [begin the flow](features/begin-the-flow.md) |
+| the agent answers a question about a possible change and waits | the standing rule requires authorization to make the proposed change | give an explicit go-ahead when ready. [Discuss a change before acting](features/discuss-a-change-before-acting.md) |
+| the agent does not start the flow for a request for work | check the flow mode and the installed instructions | run `baseline-begin` or ask for the baseline to start the flow. [Begin the flow](features/begin-the-flow.md) |
+| `interaction/answer-questions-before-acting.md: missing` in the update plan | the installed kit supplies the rule | ask the agent to finish the update after any pending migration. [Update a repository](features/update-a-repository.md) |
